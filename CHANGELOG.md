@@ -9,6 +9,135 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.70] -- the house's spell-check verdict was a false red, and 28 of the README's claims had nobody re-deriving them
+
+`moon.mod` moves 0.164.69 -> 0.164.70.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- re-measured on the toolchain this release names, not carried over.
+
+This release closed **2** findings, and BOTH ARE DEFECTS IN THE HOUSE'S OWN
+EVIDENCE rather than in the library.  The house's own README auditor reported a
+spelling error in a tree that has none -- because the spell-checker it was
+pointed at no longer exists, and it reported that as a verdict about the TREE.
+And 28 of the README's claims were re-derived by NOTHING.
+
+The QA pass was ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry
+`latest` -- **0.1.40** -- and `riantr/moonbit_static_analysis` at **0.6.0**.  The
+flow analyser MOVED, two versions, so a single run cannot tell a tree's change
+from a tool's change: the round ran a **2x2** -- two published trees by two
+tool versions, every arm on a FRESH CLONE of a PUBLISHED commit, and every arm
+at the house's own SCOPE, the PACKAGE, with the budget PINNED.
+
+The 2x2's verdict: the TOOL delta is **ZERO** and the TREE delta is **ZERO**.
+At 0.1.40 the flow analyser reports the same findings, finding for finding,
+that it reported at 0.1.38 -- **3644** findings, the same nine families at the
+same counts, the same **19** `BUDGET-EXCEEDED` sites.  And the tree delta is
+zero in a sense worth stating precisely, because the two trees' package digests
+DIFFER: round 92's toolchain move changed the package's source bytes, and the
+analysers' verdicts did not change with them.  The library is unchanged under
+the new toolchain.
+
+The static analyser's report is identical on BOTH trees under 0.6.0: its ONE
+actionable finding is the one this house already adjudicated --
+`unsupported operand types for '==': '[int]' and '[int]'` at
+`moonbit_doubleML/expand_v120_test.mbt` -- which is a false positive.
+
+### Fixed -- the house's spell-check verdict was a FALSE RED: the tool it pointed at was gone, and it reported that as a defect in the tree
+
+`_verify/_selfcheck.py` -- the house's canonical README auditor -- pointed its
+spell-check at a hard-coded path:
+
+    %TEMP%\typos1190\typos.exe
+
+The DIRECTORY is still there: it holds an empty `doc` folder and nothing else.
+What stopped existing is the `typos.exe` inside it.  The check ran a path with
+no binary at it, the shell could not run it, and the exit code was non-zero --
+so the check could only ever be RED, and the name it printed was
+`typos 1.19.0 clean`: a line that reads as "the tree has a spelling error"
+when the truth is "the tool is not where I looked".  The tree is CLEAN -- the
+pinned `typos` 1.19.0 over the COMMITTED tree exits 0 with **0** files
+carrying findings.
+
+And it survived because `_verify/_selfcheck.py` is not in the tracked suite:
+it is a standalone audit script, so its red line was never a release gate, and
+nobody read the transcript.
+
+THE FIX IS A RESOLVER AND AN EXPLICIT ABSENT STATE.
+`_verify/_typos_resolve_1650.py` resolves the binary the way the house's OWN
+scripts already do -- the `typos_pinned_*` glob -- READS the binary's
+`--version` instead of assuming it, and returns an explicit `absent` state when
+the tool is not there.  `_selfcheck.py` now reports an absent tool as PENDING:
+never as a clean tree, and never as a dirty one.
+
+AND THE FIX HAD A SECOND HALF, WHICH THE FIRST HALF MISSED.
+Resolving the binary is only half of the rule: the tree the binary is pointed
+at decides what the verdict MEANS, and the house already knows the answer
+twice over.  The working tree carries 2921 untracked entries -- the scratch
+files of every past round -- so a verdict taken over it is a verdict about
+nothing.  And a run that NAMES its paths bypasses `_typos.toml`'s
+`extend-exclude`, which is why the QA loop's own check calls the tool BARE.
+So the pinned typos is run bare over the COMMITTED tree, exported with
+`git archive HEAD` -- which is what CI sees, because CI runs in a clean
+checkout.  Measured: the pinned 1.19.0 over the committed tree exits **0**
+with **0** files carrying findings, over an export of **1040** entries.
+
+The arms are in `_verify/_verify_typos_resolution_1650.py`, which publishes
+**14** checks, and they prove every half: a planted typo IS reported and the
+file is NAMED; the same tree without it is clean; a missing binary yields
+`absent`; a directory holding something else is REFUSED rather than accepted
+as the pinned build; a typo in a TRACKED file IS reported by the
+committed-tree measure; and a typo in an UNTRACKED file does NOT turn the
+verdict red.
+
+### Fixed -- 28 of the README's claims had no verifier re-deriving them, and the gate's own first version could not have caught a drifted one
+
+Most of the README's numbers ARE re-derived by tracked checks: the `.mbt` split,
+the estimator count, the sandwich split and the source-file count by
+`_verify/_selfcheck.py`; the estimator SET by
+`_verify/_verify_api_snippets_1680.py`; every path by
+`_verify/_verify_path_promises_1650.py`; the counts' referents by
+`_verify/_verify_count_referents_1650.py`.
+
+But round 93 MEASURED the claims that no check touches, and found **28** of
+them standing in the README with nothing re-deriving any of them: the port's
+score vocabularies and the upstream one's, the installed upstream `doubleml`
+version, the dependency warning the README quotes verbatim, the fuzz surface's
+shape, the policy tree's constructor defaults, the mutation battery's size, the
+example binaries' count, the upstream labels in the estimator table.  A claim
+nobody re-derives is a claim nobody checks -- the same shape as round 92's
+finding, one layer down.
+
+THE FIX IS A GATE THAT RE-DERIVES ALL 28 from the tree, using the house's own
+rules: `_selfcheck.py`'s production/blackbox/whitebox split,
+`_verify_api_snippets_1680.py`'s definition of an estimator, and the QA loop's
+own rule for a declared-but-unreferenced dependency.
+`_verify/_verify_readme_claims_1650.py` publishes **56** checks -- **28**
+CLAIMS and **28** control arms -- and every arm is proved to BITE by mutating
+the claim's input and requiring the judgement to reject it.
+
+AND THE ARMS CAUGHT THE GATE'S OWN FIRST VERSION.  Eight of the 28 claims, as
+first written, checked the TREE but never compared the README to it -- so
+editing the README could not have falsified them.  A claim that cannot be
+moved is a claim that measures nothing, and the arms are what showed it.
+
+*The count that grew.*  `_verify/_verify_path_promises_1650.py` published
+**534** and makes **537** checks: a path named in prose is a check, and this
+release names the resolver and the two new gates.
+
+*The counts that moved with the claims.*  `_verify/_verify_typos_resolution_1650.py`
+publishes **14** checks and `_verify/_verify_readme_claims_1650.py` publishes
+**56** checks.  `_verify/_verify_ledger_counts_1650.py` (**104** checks): this
+release's ledger names two checks the banner did not name before, and the check
+that holds the banner's published counts makes two checks more for every new
+name -- one against the banner and one against the CHANGELOG.
+
+### Verified ---
+
+- local gate: 68 steps, 0 failed
+- tracked verifier suite: 100 passed / 0 failed / 0 unknown
+- the tracked contract in a FRESH CLONE: **0** of **100** fail
+- `typos` v1.19.0: exit 0 over the committed tree
+- test counts: 1120 / 1126 / 1120 / 1120 (native / wasm-gc / wasm / js)
 ## [0.164.69] -- the house's analyser evidence had no scope and no coverage
 
 `moon.mod` moves 0.164.68 -> 0.164.69.  No estimator behaviour changed, and the

@@ -12,6 +12,7 @@ Exit code 0 only if every check passes.
     python _verify/_selfcheck.py --quick    # skip the 4-target test sweep
 """
 import http.client
+import importlib.util
 import io
 import json
 import os
@@ -25,6 +26,15 @@ import urllib.request
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(REPO, "moonbit_doubleML")
 QUICK = "--quick" in sys.argv
+
+# The PINNED typos resolver.  It is imported by PATH, not by sys.path, so the
+# script runs the same way whether it is called from the repo root, from
+# `_verify/`, or by the suite runner.
+_typos_spec = importlib.util.spec_from_file_location(
+    "_typos_resolve_1650",
+    os.path.join(REPO, "_verify", "_typos_resolve_1650.py"))
+typos_resolve = importlib.util.module_from_spec(_typos_spec)
+_typos_spec.loader.exec_module(typos_resolve)
 
 results = []
 pending = []
@@ -314,10 +324,42 @@ check("no stale retracted claim (v0.128.0 G-vs-D) in README",
 
 # ---------------------------------------------------------------- C. gates
 print("\nC. toolchain gates")
-typos = os.path.join(os.environ.get("TEMP", ""), "typos1190", "typos.exe")
-r = sh('"%s"' % typos)
-check("typos 1.19.0 clean", r.returncode == 0 and not r.stdout.strip(),
-      r.stdout.strip()[:120])
+# The PINNED typos -- v1.19.0, the version the publish workflow pins, because
+# the local build carries a much newer dictionary and "the local typos is
+# clean" is not evidence about what CI saw.
+#
+# This used to point at a hard-coded `%TEMP%\typos1190\typos.exe` -- a
+# directory that stopped existing.  So the check could only ever be RED, and
+# the name it printed ("typos 1.19.0 clean") read as "the tree has a
+# spelling error" when the truth was "the tool is not where I looked".
+#
+# So the binary is RESOLVED, its version is READ from the binary, and a tool
+# that is ABSENT is reported as absent -- never as a clean tree and never as
+# a dirty one.  `_verify/_verify_typos_resolution_1650.py` proves both: a
+# planted typo is reported with its file named, and a missing binary yields
+# the absent state rather than a pass.
+#
+# The SCOPE is the other half of the rule, and it is the house's own: CI runs
+# in a clean checkout, so CI sees ONLY the committed tree, and a verdict taken
+# over the working directory is a verdict about thousands of untracked scratch
+# files rather than about the release.  So the pinned typos is run BARE (a
+# named path bypasses `_typos.toml`'s `extend-exclude`) over the committed
+# tree, exported with `git archive HEAD`.
+_typos_state, _typos_exe, _typos_ver = typos_resolve.resolve(allow_fetch=True)
+if _typos_state != "found":
+    pending_check("typos 1.19.0 clean (committed tree)",
+                  "the pinned typos (v1.19.0) is not available on this host -- "
+                  "the tree was NOT checked")
+else:
+    _typos_tree, _typos_scope = typos_resolve.committed_tree()
+    _rc, _out = typos_resolve.run(_typos_exe, _typos_tree)
+    _flagged = typos_resolve.findings(_out)
+    check("typos 1.19.0 clean (committed tree)",
+          _rc == 0 and not _flagged,
+          ("version %s; exit %d; %d file(s) flagged: %s"
+           % (_typos_ver, _rc, len(_flagged), _flagged[:5]))
+          if _flagged else "version %s; exit %d over %s"
+          % (_typos_ver, _rc, _typos_scope))
 
 r = sh("moon fmt --check", cwd=PKG)
 check("moon fmt --check", r.returncode == 0, r.stdout.strip()[-160:])

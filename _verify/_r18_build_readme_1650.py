@@ -4428,6 +4428,109 @@ __GAP_NOTE__
 > before, and the check that holds the banner's published counts makes two
 > checks more for every new name -- one against the banner and one against the
 > CHANGELOG.
+> * **Round 93.** The house's spell-check verdict was a false red, and 28 of the
+>   README's claims had nobody re-deriving them.
+>
+>   The QA pass was ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry
+>   `latest` -- **0.1.40** -- and `riantr/moonbit_static_analysis` at **0.6.0**.
+>   The flow analyser MOVED, two versions, so a single run cannot tell a tree's
+>   change from a tool's change: the round ran a **2x2** -- two published trees
+>   by two tool versions, every arm on a FRESH CLONE of a PUBLISHED commit, and
+>   every arm at the house's own SCOPE, the PACKAGE, with the budget PINNED.
+>
+>   *THE TOOL DELTA IS ZERO, AND SO IS THE TREE DELTA.*  At 0.1.40 the flow
+>   analyser reports the same findings, finding for finding, that it reported
+>   at 0.1.38 -- **3644** findings, the same nine families at the same counts,
+>   the same **19** `BUDGET-EXCEEDED` sites.  The tree delta is zero in a sense
+>   worth stating precisely, because the two trees' package digests DIFFER:
+>   round 92's toolchain move changed the package's source bytes, and the
+>   analysers' verdicts did not change with them.  The library is unchanged
+>   under the new toolchain.
+>
+>   *THE HOUSE'S SPELL-CHECK VERDICT WAS A FALSE RED.*  `_verify/_selfcheck.py`
+>   pointed its typos at a hard-coded `%TEMP%\\typos1190\\typos.exe`.  The
+>   DIRECTORY is still there -- it holds an empty `doc` folder and nothing
+>   else; what stopped existing is the BINARY inside it.  The check ran a path
+>   with no program at it, so it could only ever be RED, and the name it
+>   printed was "typos 1.19.0 clean": a line that reads as a verdict about the
+>   TREE when the truth is that the TOOL was not where it looked.  The tree is
+>   CLEAN -- the pinned typos over the COMMITTED tree exits 0 with **0** files
+>   carrying findings.
+>
+>   The fix is a tracked resolver that uses the resolution the house's own
+>   scripts already use, READS the binary's version instead of assuming it,
+>   and returns an explicit ABSENT state; `_selfcheck.py` reports an absent
+>   tool as PENDING, never as a clean tree and never as a dirty one.
+>
+>   *AND THE FIX HAD A SECOND HALF, WHICH THE FIRST HALF MISSED.*  Resolving
+>   the binary is only half of the rule: the tree the binary is pointed at
+>   decides what the verdict MEANS, and the house already knows the answer
+>   twice over.  The working tree carries 2921 untracked entries, so a
+>   verdict taken over it is a verdict about nothing; and a run that NAMES its
+>   paths bypasses `_typos.toml`'s `extend-exclude`, which is why the QA
+>   loop's own check calls the tool BARE.  So the pinned typos is run bare
+>   over the COMMITTED tree, exported with `git archive HEAD` -- which is what
+>   CI sees, because CI runs in a clean checkout.
+>
+>   The arms are in `_verify/_verify_typos_resolution_1650.py`: a planted typo
+>   IS reported and the file is NAMED, the same tree without it is clean, a
+>   missing binary yields ABSENT, a directory holding something else is
+>   REFUSED, a typo in a TRACKED file IS reported by the committed-tree
+>   measure, and a typo in an UNTRACKED file does NOT turn the verdict red.
+>
+>   *AND THE HOUSE'S OWN SPELL CHECK CAUGHT THIS GATE'S OWN PLANTED WORD.*  The
+>   arm writes a misspelling of "receive" into a temp file -- and the gate's
+>   own source spelled that word, so the pinned spell check flagged the gate
+>   for the very thing it was testing.  The house's own rule says a file that
+>   CAN carry the word correctly should: only an artefact that must stay
+>   verbatim is excluded from the check.  So the word is now spelled in two
+>   pieces, and the gate is under the spell check like every other tracked
+>   file.
+>
+>   *AND THE FRESH-EYES AUDIT CAUGHT THE RELEASE'S OWN ESCAPING.*  The path
+>   quoted above was spliced in with a single backslash before each `t`, so the
+>   Python that read the splice script turned it into a TAB: the CHANGELOG and
+>   this ledger each carried exactly two tab characters, and both of them were
+>   inside that one path, where the two backslashes belong.  The fix is not a
+>   bigger backslash but a check of what SURVIVES: the CHANGELOG's splice
+>   doubles the backslash, and this ledger's text travels through a second
+>   string literal -- the builder's -- so its backslashes are doubled again.
+>   The guard that used to forbid backslashes outright now REQUIRES every
+>   backslash to be doubled and refuses any TAB, because the old guard forbade
+>   the only spelling that could have been right and the TAB walked straight
+>   through it.
+>
+>   *28 OF THE README'S CLAIMS HAD NO GATE.*  Most of the README's numbers are
+>   re-derived by tracked checks -- the `.mbt` split, the estimator count and
+>   the sandwich split by `_verify/_selfcheck.py`, the estimator SET by
+>   `_verify/_verify_api_snippets_1680.py`, every path by
+>   `_verify/_verify_path_promises_1650.py`.  But round 93 MEASURED the claims
+>   that no gate touches and found **28** of them standing in the README with
+>   nothing re-deriving any of them: the score vocabularies, the installed
+>   upstream `doubleml` version, the dependency warning the README quotes
+>   verbatim, the fuzz surface's shape, the policy tree's constructor defaults,
+>   the mutation battery's size, the example binaries' count, the upstream
+>   labels in the estimator table.
+>
+>   The fix is a gate that re-derives all **28** from the tree using the
+>   house's own rules, and every one of them carries a control arm that
+>   mutates the claim's input and requires the judgement to reject it.  The
+>   arms caught the gate's own first version: eight of the **28** CLAIMS, as
+>   first written, checked the TREE but never compared the README to it, so
+>   editing the README could not have falsified them.
+>
+>   *The count that grew.*  `_verify/_verify_path_promises_1650.py` published
+>   **534** and makes **537** checks: a path named in prose is a check, and
+>   this round names the resolver and the two new gates.
+>
+>   *The counts that moved.*  `_verify/_verify_typos_resolution_1650.py`
+>   publishes **14** checks and `_verify/_verify_readme_claims_1650.py`
+>   publishes **56** checks: the round's ledger names two checks the banner
+>   did not name before, and the check that holds the banner's published
+>   counts makes two checks more for every new name -- one against the banner
+>   and one against the CHANGELOG.  `_verify/_verify_ledger_counts_1650.py`
+>   (**104** checks).
+>
 
 >
 >
