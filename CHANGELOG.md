@@ -9,6 +9,194 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.71] -- The house's README gate turned a claim it could not ASK into a FAILURE, a dry-run driver turned a vanished publisher into a RED tree, and the published page carried no runnable commands
+
+`moon.mod` moves 0.164.70 -> 0.164.71.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- re-measured on the toolchain this release names, not carried over.
+
+This release closed **3** findings, and ALL THREE are defects in the HOUSE'S OWN
+EVIDENCE rather than in the library: the gate that re-derives the README's claims
+carried a PENDING branch that no claim could reach, so a claim whose input this
+host cannot read was reported as a FAILURE; a dry-run driver read a publisher
+that had VANISHED as a failure that had been repaired, and called the tree red;
+and the published page carried no runnable commands and no statement of what is
+NOT claimed, so a reader could not check what the document asserted.
+
+The QA pass was ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry
+`latest` -- **0.1.40** -- and `riantr/moonbit_static_analysis` at **0.6.0**.  NEITHER
+TOOL MOVED since the last round, so the tool delta is already closed -- the round
+before measured it as ZERO -- and this round measured the TREE delta instead: two
+published trees, by two tools, every arm on a FRESH CLONE of a PUBLISHED commit,
+and every arm at the house's own SCOPE, the PACKAGE, with the budget PINNED.
+
+The verdict: the TREE delta is **ZERO**, and it is zero for a reason worth stating
+precisely.  The two trees' package digests are IDENTICAL -- the digest covers the
+package's SOURCE bytes, which is the analyser's input -- so the library's source
+did not change between the last two releases, and the analysers' verdicts could
+not have changed with it.  The flow analyser reports the same **3644** findings,
+the same nine families at the same counts, the same **19** `BUDGET-EXCEEDED`
+sites; the static analyser's ONE actionable finding is the one this house already
+adjudicated, at `moonbit_doubleML/expand_v120_test.mbt`.
+
+The round also re-measured a tree and a tool the round before had already
+measured, as a REPRODUCIBILITY control, and landed on the same numbers, finding for
+finding: a count that is unchanged is a COMPARISON, never a recollection.
+
+### Fixed -- the README-claims gate's PENDING branch was DEAD CODE: a claim this host could not read was reported as a FAILURE
+
+`_verify/_verify_readme_claims_1650.py` -- the gate the last round added to
+re-derive the README's claims from the tree -- states that a claim whose input is
+not READABLE is PENDING, not FAIL: "the upstream doubleml is not installed here"
+is a fact about this host, not a defect in the tree.
+
+That branch could not be taken.  The claim returned the TUPLE `(None, reason)` and
+the runner tested `out is None` -- and a tuple is never None.  So the PENDING
+branch was DEAD CODE, and an unreadable input fell through to the failure path: a
+claim that could not be asked was recorded as a FAILURE.
+
+It failed CLOSED, so it was never a false green, and on a host that carries the
+upstream wheel it never fired at all -- which is exactly why it survived a
+release.  It was a false RED on every host without the wheel, and the house's own
+rule is that a check which cannot ask must not be red: the tracked suite reads
+exit 2 as UNKNOWN, "the check could not ask", precisely so that an outage is not
+mistaken for a regression.
+
+THE FIX IS AN EXPLICIT UNREADABLE STATE, AND A CLASSIFIER THAT RECOGNISES EVERY
+WAY A CLAIM CAN SAY SO.  The claim now raises a value that carries the REASON it
+could not read, and the runner classifies an outcome before it records it: a bare
+`None`, the sentinel, and a TUPLE WHOSE VERDICT SLOT IS EMPTY are all PENDING.
+The last of those is the shape the last round shipped, and it is the shape a
+future claim is most likely to write by accident, so it is the one that is
+pinned.  A PENDING run exits 2 -- the house's own "could not ask" code -- and
+never 0: a gate that exits 0 after measuring nothing is worse than one that is
+red.
+
+The gate's own section C now PROVES the branch instead of asserting it.  It makes
+the upstream probe fail the way it fails on a host without the wheel, and
+requires the claim to reach the unreadable state rather than to report a
+failure; it requires a wrong answer to still be a FAILURE and a right one to
+still be ok; and it pins the exit code.
+`_verify/_verify_readme_claims_1650.py` publishes **62** checks -- **28** CLAIMS,
+**28** control arms, and **6** on the PENDING path.
+
+THE CONTROL ARM, AGAINST THE GATE AS IT SHIPPED.  The same probe, run against the
+gate read out of the committed tree, is the evidence that the fix bites and that
+the defect was real:
+
+| the gate | the upstream | checks | failed | pending | verdict | exit |
+| --- | --- | --- | --- | --- | --- | --- |
+| as shipped | absent | 56 | 2 | 0 | FAIL | 1 |
+| fixed | absent | 62 | 0 | 2 | PENDING | 2 |
+| fixed | present | 62 | 0 | 0 | PASS | 0 |
+| as shipped | present | 56 | 0 | 0 | PASS | 0 |
+
+### Fixed -- a dry-run driver turned a VANISHED PUBLISHER into a red tree: a measurement that did not happen was reported as a FAILURE
+
+`_verify/_dryrun_round39_1650.py` -- the driver that breaks the README's citation
+and propensity claims one at a time and requires the failure count to GROW at
+every step -- came back RED in this round's own release sweep, with the sweep's
+own aggregate reporting one dry-run of the field failing.
+
+Nothing was wrong with the tree.  The citations verifier consults the publisher
+over HTTPS, and when the publisher becomes unreachable it SKIPS the checks it
+cannot perform -- rightly: an unreachable publisher is not a wrong citation, and
+the verifier says so in its own summary.  A skip is not a failure, so the
+verifier's FAILURE COUNT fell, and the driver's rule -- that no mechanism may
+REPAIR a failure -- read the fall as exactly that.  The driver aborted with
+"mechanism 6 repaired a failure", and the release stopped on a verdict about a
+PUBLISHER.
+
+The driver's own docstring promised the opposite: "a network outage never turns
+the tree red -- it only makes this dry-run unable to run".  So the promise was
+FALSE, and it cost this release.
+
+THE FIX ASKS WHICH IT IS.  A check that stopped failing while the verifier could
+still perform every one of them is a repaired failure, and the driver exits 1.  A
+check that stopped failing because the verifier could not reach its subject is a
+MEASUREMENT THAT DID NOT HAPPEN: the driver exits 3, "unable to run", and the
+sweep now counts the two apart -- so "the tree failed" and "the measurement did
+not happen" are never the same sentence.
+
+THE CONTROL ARM, AGAINST THE DRIVER AS IT SHIPPED.  The same probe, run against
+the driver read out of the committed tree, reproduces the historical false red and
+shows the fix answering it.  The third arm is the CONTROL: with the publisher
+healthy the fixed driver still publishes the same count, so the fix did not
+change the path a healthy run takes.
+
+| the driver | the publisher | verdict | exit |
+| --- | --- | --- | --- |
+| as shipped | vanishes | FAILURE -- "repaired a failure" | 1 |
+| fixed | vanishes | UNABLE TO RUN -- "could not reach its subject" | 3 |
+| fixed | healthy | VERDICT PASS, the published count reproduced | 0 |
+
+### Fixed -- the published page carried no runnable commands and no statement of what is NOT claimed: a reader could not check what the document asserted
+
+The registry publishes ONE file: the README.  So everything this document said
+about how it was CHECKED was a promise a reader could not act on.  The
+Development section said the gate commands "are in the repository; the registry
+publishes this one", and then showed a single command -- so the sentence and the
+block underneath it disagreed.
+
+THE AUDIT FOUND NO STALE NUMBER, WHICH IS A RESULT AND NOT AN ACCIDENT.  Before
+the document was touched, every claim it makes was measured against the live
+tree: the suite on all four backends, the Python cross-checks, the upstream
+gates, the `adjust_ps` call sites, the bit-exact scope, the literature
+citations, the bare `moon test` behaviour and the per-driver example claims.
+Every one of them was already correct.
+
+AND TWO PROBES THAT FIRST APPEARED TO CONTRADICT IT WERE THE PROBES' OWN FAULT.
+One counted the upstream source quoted INSIDE A COMMENT as if it were a call
+site; another counted a doc comment and the function's own DEFINITION as call
+sites.  A probe that cannot tell a call from a quotation of a call MANUFACTURES
+FINDINGS -- and publishing one of those as a defect in the document would have
+been the same error the round before published, in the other direction.
+
+WHAT WAS MISSING, THEN, WAS NOT A NUMBER BUT A PROVENANCE.  The README now
+carries, in the shape the peer READMEs on this registry use -- `Ridge-Lab/capnp`
+and `gaato/discord` both put the commands IN the published page, and capnp also
+closes with an explicit statement of what is NOT claimed -- so does this one
+now:
+
+- a **Scope** table, before the reader reaches the API, that states what the
+  package covers and what a reader must not take it for -- including the row
+  that says what is NOT included;
+- a **Verification** section that carries the commands a reader can run, says
+  where the numbers they produce are stated, and closes with the sentence this
+  document had never made: this package has not been under production load, and
+  no claim is made that it is faster than upstream's Python implementation;
+- and the Development section's own sentence, corrected so that it agrees with
+  the block underneath it.
+
+The document's own length moved, so the record that names WHICH README line
+cites it was RE-ANCHORED, and the check that holds those claims reads the
+README itself.
+
+AND THE HOUSE'S OWN CHECK HELD THE NEW TABLE.  The Scope table's first row was
+labelled "Estimators", and `_verify/_verify_manifest_descriptions_1680.py`
+(**32** checks) reads the README's estimator row by its FIRST CELL -- so a
+second row carrying that label shadowed the real one, and the check reported
+that the README omitted every family the package ships.  The check was right
+about the tree and wrong about the document's intent, and the fix belongs in
+the PROSE and not in the check: the Scope row now reads "Estimator families",
+and the estimator table keeps the label the check reads.  A check that cannot
+tell two rows apart is a check that fires on a table it was not written for.
+
+A command in the published page is a promise a reader can act on, and the
+check that holds those promises counted it:
+`_verify/_verify_repro_paths_1650.py` publishes **32** checks -- two more than
+the round before, because the Verification section's command is in BOTH copies
+of the README, and a command is a check.  The count moved because the document
+moved, and the document moved because a reader of the published page can now
+RUN something.
+
+### Verified ---
+
+- local gate: 68 steps, 0 failed
+- tracked verifier suite: 100 passed / 0 failed / 0 unknown
+- the tracked contract in a FRESH CLONE: **0** of **100** fail
+- `typos` v1.19.0: exit 0 over the committed tree
+- test counts: 1120 / 1126 / 1120 / 1120 (native / wasm-gc / wasm / js)
 ## [0.164.70] -- the house's spell-check verdict was a false red, and 28 of the README's claims had nobody re-deriving them
 
 `moon.mod` moves 0.164.69 -> 0.164.70.  No estimator behaviour changed, and the

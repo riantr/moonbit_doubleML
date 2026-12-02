@@ -41,6 +41,23 @@ cannot reach its subject SKIPS with a reason rather than failing, so a
 network outage never turns the tree red -- it only makes this dry-run
 unable to run.)
 
+ROUND 95: THAT PARENTHETICAL WAS FALSE, AND IT COST A RELEASE.
+
+The skip is not a failure, so a publisher that vanishes MID-RUN makes the
+citations verifier's FAILURE COUNT FALL -- from two failing checks to two
+skips.  The rule below that forbids a mechanism from repairing a failure
+read the fall as exactly that, and aborted with "mechanism 6 repaired a
+failure".  The round-94 sweep therefore reported the tree RED on a
+publisher outage, and the release stopped for a reason that had nothing to
+do with the tree.
+
+So the driver now asks WHICH it is: a check that stopped failing while the
+verifier could still perform it is a repaired failure (exit 1), and a check
+that stopped failing because the verifier could not reach its subject is a
+measurement that did not happen (exit 3, "unable to run").  The sweep reads
+the two apart, so "the tree failed" and "the measurement did not happen" are
+never the same sentence.
+
 WHAT IS COPIED IN
 =================
 The clone is checked out from HEAD, so it carries the committed tree.  The
@@ -128,10 +145,62 @@ def commit(work, paths, message):
     return out.strip().splitlines()[0] if out.strip() else ""
 
 
+def skipped_by(out):
+    """How many checks the verifier could NOT perform.
+
+    A verifier that cannot reach its subject SKIPS the check rather than
+    failing it -- an unreachable publisher is not a wrong citation, and the
+    citations verifier says so in its own summary line.  A skip is not a
+    failure, so a subject that vanishes MID-RUN makes the verifier's FAILURE
+    COUNT FALL.
+
+    That fall is what this driver used to read as "a mutation repaired a
+    failure", and it is how the round-94 sweep reported a FALSE RED: the
+    publisher became unreachable between two mechanisms, the two failing
+    citation checks turned into two skips, the failure count fell from two to
+    zero, and the driver -- whose own docstring promises that "a network
+    outage never turns the tree red" -- exited 1 and called the tree red.
+
+    The promise is now kept, and this is the signal that keeps it: a skip
+    means the measurement did not happen, which is a different verdict from
+    "the check failed" and from "the check was repaired".
+    """
+    total = 0
+    for m in re.finditer(r"(\d+) checks, (\d+) failed, (\d+) skipped", out):
+        total += int(m.group(3))
+    return total
+
+
+def classify_shrink(dropped, skipped):
+    """What a DROP in a verifier's failure count MEANS.
+
+    'shrunk'      -- the checks stopped failing and the verifier could still
+                     perform every one of them: the mechanism repaired a
+                     failure, which is the defect this rule exists to catch.
+    'unreachable' -- the verifier could not reach its subject, so the checks
+                     that were failing could not be performed at all.  This is
+                     a MEASUREMENT that did not happen, not a verdict about
+                     the tree, and it must not be reported as one.
+    """
+    if dropped and skipped:
+        return "unreachable"
+    return "shrunk"
+
+
+def exit_code_of(verdict):
+    """The driver's exit code for a verdict.
+
+    1 -- the tree is red: a check failed that should have passed.
+    3 -- the measurement could not be made: a subject was unreachable.
+    """
+    return 3 if verdict == "unreachable" else 1
+
+
 def verify(work):
     """Run the verifiers in `work`.
 
-    Returns (exit code, output, failure count, per-verifier failure lists).
+    Returns (exit code, output, failure count, per-verifier failure lists,
+    per-verifier skip counts).
 
     WHAT IS COUNTED
     ===============
@@ -153,6 +222,7 @@ def verify(work):
     """
     total = 0
     by_verifier = []
+    skips = []
     chunks = []
     rc = 0
     for rel in VERIFIERS:
@@ -165,8 +235,9 @@ def verify(work):
             if "*** FAIL ***" in l and l.strip() != "*** FAIL ***":
                 lines.append(l.strip())
         by_verifier.append(lines)
+        skips.append(skipped_by(out))
         total += len(lines)
-    return rc, "\n".join(chunks), total, by_verifier
+    return rc, "\n".join(chunks), total, by_verifier, skips
 
 
 def summaries_of(out):
@@ -268,7 +339,7 @@ def patch_readmes(old, new):
 # ---------------------------------------------------------------- the baseline
 print()
 print("=== baseline: the tree as it stands ===")
-rc0, out0, n0, by0 = verify(WORK)
+rc0, out0, n0, by0, sk0 = verify(WORK)
 print("  exit=%d  failures=%d" % (rc0, n0))
 if rc0 != 0 or n0 != 0:
     print(out0)
@@ -353,7 +424,7 @@ print()
 print("=== the mechanisms, one at a time ===")
 for i, (desc, apply_it) in enumerate(MECHANISMS, 1):
     apply_it()
-    rc, out, n, by = verify(WORK)
+    rc, out, n, by, sk = verify(WORK)
     grew = n > prev
     print("  %2d. %-58s failures %d -> %d  %s"
           % (i, desc[:58], prev, n, "GROW" if grew else "*** FLAT ***"))
@@ -363,8 +434,21 @@ for i, (desc, apply_it) in enumerate(MECHANISMS, 1):
                 print("        + %s" % l[:100])
     for vi in range(len(by)):
         if len(by[vi]) < len(prev_by[vi]):
+            # A drop in the failure count is only a REPAIRED FAILURE if the
+            # verifier could still perform every check.  If it could not
+            # reach its subject, the checks that were failing were SKIPPED,
+            # and the measurement did not happen -- which is not a verdict
+            # about the tree, and must not be reported as one.
+            verdict = classify_shrink(True, sk[vi])
+            if verdict == "unreachable":
+                print("!! mechanism %d: %s could not reach its subject -- %d "
+                      "check(s) SKIPPED. The measurement did not happen, so "
+                      "this is NOT a verdict about the tree -- ABORT "
+                      "(exit 3, unable to run)"
+                      % (i, VERIFIERS[vi], sk[vi]))
+                sys.exit(exit_code_of(verdict))
             print("!! mechanism %d repaired a failure -- ABORT" % i)
-            sys.exit(1)
+            sys.exit(exit_code_of(verdict))
     if not grew:
         print(out)
         print("!! mechanism %d contributed nothing -- ABORT" % i)
@@ -373,7 +457,7 @@ for i, (desc, apply_it) in enumerate(MECHANISMS, 1):
     prev_by = by
 
 # the counter must agree with the verifiers' own summaries
-rc, out, n, by = verify(WORK)
+rc, out, n, by, sk = verify(WORK)
 print()
 print("=== the counter and the verifiers' own summaries ===")
 print("  the driver counted %d failures" % n)

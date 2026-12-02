@@ -3,7 +3,7 @@ name = "example/api_server"
 version = "0.1.0"
 
 import {
-  "riantr/moonbit_doubleML@0.164.70",
+  "riantr/moonbit_doubleML@0.164.71",
   "moonbitlang/async@0.22.11",
 }
 

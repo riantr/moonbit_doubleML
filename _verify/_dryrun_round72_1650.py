@@ -221,7 +221,8 @@ MECHANISMS = [
          r"`moonbit` block in this README has a compiled twin:\s+"
          r"`_verify/_verify_readme_snippets_1650\.py` compiles each one against this\s+"
          r"tree, and CI, the local gate and the publish workflow all run it\. Those\s+"
-         r"commands are in the repository; the registry publishes this one\.",
+         r"commands are in the repository; the ones a reader can run are in\s+"
+         r"\*\*Verification\*\* below\.",
          "The test suite, the Python cross-checks, the QA harness and the\n"
          "reproducibility commands are all documented in `ENGINEERING.md`, together with\n"
          "the history of the defects that moved the estimator defaults and the\n"

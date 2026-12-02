@@ -40,6 +40,13 @@ A claim whose input is not READABLE is PENDING, not FAIL: "the upstream
 doubleml is not installed here" is a fact about this host, not a defect in
 the tree.
 
+That branch is PROVED, not asserted.  Section C makes the upstream probe fail
+the way it fails on a host without the wheel, and requires the claim to reach
+the unreadable state rather than to report a failure.  A gate that exits 0
+after measuring nothing is worse than one that is red, so a PENDING run exits
+2 -- the house's own "the check could not ask" code, which the tracked suite
+reads as UNKNOWN rather than as a failure.
+
 Run: python _verify/_verify_readme_claims_1650.py
 """
 import copy
@@ -75,6 +82,66 @@ def pending(label, reason):
     N += 1
     print("  PEND %-62s %s" % (label, reason))
     PENDING.append(label)
+
+
+class Unreadable(object):
+    """A claim whose INPUT could not be read on this host.
+
+    NOT a failure.  "the upstream doubleml is not installed here" is a fact
+    about this host, not a defect in the tree -- and a claim that could not be
+    asked is a line that is MISSING, not a line that is wrong.  The object
+    carries the reason, so the runner can report WHY it could not ask.
+
+    Round 93 shipped this claim's PENDING branch as DEAD CODE.  The claim
+    returned the TUPLE `(None, reason)` while the runner tested `out is None`,
+    and a tuple is never None -- so an unreadable input was recorded as a
+    FAIL.  It failed CLOSED, so it was never a false green, but it was a false
+    red on every host that does not carry the upstream wheel.
+    """
+
+    __slots__ = ("reason",)
+
+    def __init__(self, reason):
+        self.reason = reason
+
+    def __repr__(self):
+        return "<unreadable: %s>" % self.reason
+
+
+def classify(out):
+    """'pending' | 'ok' | 'fail' -- one claim's outcome, WITHOUT recording it.
+
+    Split out of the runner so the classification can be PROVED on its own,
+    with no side effect on the counters.
+
+    Every way a claim can say "I could not ask" is recognised here, not only
+    the one that knows about the sentinel: a bare `None`, the sentinel, and a
+    TUPLE WHOSE VERDICT SLOT IS EMPTY.  The last one is the shape round 93
+    shipped, and it is the shape a future claim is most likely to write by
+    accident.
+    """
+    if out is None:
+        return "pending"
+    if isinstance(out, Unreadable):
+        return "pending"
+    ok, _detail = out
+    if ok is None:
+        return "pending"
+    return "ok" if ok else "fail"
+
+
+def exit_code_of(fails, pendings):
+    """The gate's exit code: 1 for a failure, 2 for a pending, 0 for clean.
+
+    2 is the house's own "the check COULD NOT ASK" code -- the tracked suite
+    reads it as UNKNOWN rather than FAIL, so an unreadable input is neither a
+    green nor a red.
+    """
+    if fails:
+        return 1
+    if pendings:
+        return 2
+    return 0
 
 
 def read(p):
@@ -259,7 +326,8 @@ def c_upstream_version(rd, fx):
                   "import importlib.metadata as m;print(m.version('doubleml'))"])
     installed = out.strip()
     if rc != 0 or not re.match(r"^\d+\.\d+", installed):
-        return None, "the upstream doubleml is not installed here (%r)" % installed
+        return Unreadable("the upstream doubleml is not installed here (%r)"
+                          % installed)
     m = re.search(r"doubleml-for-py`?\s*(\d+\.\d+\.\d+)", rd)
     stated = m.group(1) if m else None
     return stated == installed == "0.11.4", \
@@ -569,8 +637,9 @@ print("== A. every claim, re-derived from the tree ==")
 results = {}
 for cid, label, fn, _arm in CLAIMS:
     out = fn(flatrd, FACTS)
-    if out is None:
-        pending(label, "its input is not readable on this host")
+    if classify(out) == "pending":
+        pending(label, out.reason if isinstance(out, Unreadable)
+                else "its input is not readable on this host")
         results[cid] = None
         continue
     ok, detail = out
@@ -583,11 +652,72 @@ for cid, label, fn, arm in CLAIMS:
     rd2, fx2 = arm(flatrd, FACTS)
     moved = rd2 != flatrd or fx2 != FACTS
     out = fn(rd2, fx2)
+    if classify(out) == "pending":
+        pending("the %s arm" % cid,
+                out.reason if isinstance(out, Unreadable)
+                else "its input is not readable on this host")
+        continue
     rejected = out is not None and out[0] is False
     check("the %s arm is REJECTED" % cid, moved and rejected,
           "the mutation changed nothing" if not moved
           else ("rejected: %s" % (out[1][:70] if out else ""))
           if rejected else "!! NOT rejected")
+
+print()
+print("== C. the PENDING path: an unreadable input is MISSING, not WRONG ==")
+
+# C1 -- the sentinel the claims raise is classified as PENDING.
+_sentinel = Unreadable("the upstream doubleml is not installed here")
+check("an unreadable outcome is classified PENDING",
+      classify(_sentinel) == "pending",
+      "the classification is %r" % classify(_sentinel))
+
+# C2 -- and so is the shape round 93 shipped: a TUPLE whose VERDICT SLOT IS
+# EMPTY.  That is the shape a future claim is most likely to write by
+# accident, so it is the one that is pinned here.
+_legacy = (None, "the upstream doubleml is not installed here")
+check("a tuple whose VERDICT SLOT IS EMPTY is PENDING, not FAIL",
+      classify(_legacy) == "pending",
+      "the classification is %r" % classify(_legacy))
+
+# C3 -- and the gate did not lose its teeth: a claim that CAN be judged is
+# still judged, and a wrong one is still a failure.
+check("a wrong outcome is still classified FAIL",
+      classify((False, "the README states 0.11.5")) == "fail",
+      "the classification is %r" % classify((False, "x")))
+check("a right outcome is still classified ok",
+      classify((True, "the README states 0.11.4")) == "ok",
+      "the classification is %r" % classify((True, "x")))
+
+# C4 -- the CLAIM reaches the branch: the upstream probe is made to fail the
+# way it fails on a host that does not carry the wheel.
+_saved_sh = sh
+
+
+def _sh_without_the_upstream(cmd, cwd=ROOT, timeout=900):
+    if any("importlib.metadata" in str(a) for a in cmd):
+        return 1, "PackageNotFoundError: doubleml"
+    return _saved_sh(cmd, cwd=cwd, timeout=timeout)
+
+
+try:
+    globals()["sh"] = _sh_without_the_upstream
+    _out = c_upstream_version(flatrd, FACTS)
+finally:
+    globals()["sh"] = _saved_sh
+check("the upstream claim REACHES the unreadable branch when the upstream is absent",
+      isinstance(_out, Unreadable),
+      "the claim returned %r" % (_out,))
+
+# C5 -- and the exit code says what happened.  2 is the house's own "could
+# not ask": the tracked suite reads it as UNKNOWN rather than as a failure,
+# so an unreadable input is neither a green nor a red.
+check("the exit code is 1 for a failure, 2 for a pending, 0 for clean",
+      exit_code_of(["x"], []) == 1 and exit_code_of([], ["x"]) == 2
+      and exit_code_of([], []) == 0,
+      "fail=%d pending=%d clean=%d" % (exit_code_of(["x"], []),
+                                       exit_code_of([], ["x"]),
+                                       exit_code_of([], [])))
 
 print()
 print("=" * 74)
@@ -598,4 +728,4 @@ for p in PENDING:
     print("  PENDING %s" % p)
 print("VERDICT: %s" % ("PASS" if not FAILS and not PENDING else
                        ("FAIL" if FAILS else "PENDING")))
-sys.exit(1 if FAILS else 0)
+sys.exit(exit_code_of(FAILS, PENDING))

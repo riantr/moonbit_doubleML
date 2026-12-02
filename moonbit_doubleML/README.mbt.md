@@ -75,6 +75,20 @@ partner by name coincidence. Three rows -- `DoubleMLDIDCSBinary`,
 `DoubleMLLPLR`, `DoubleMLPLPR` -- ship upstream, so each has a reference
 implementation.
 
+## Scope
+
+What this package covers, and what a reader must not take it for. Every
+number this document states is measured and re-derived from the tree, and the
+section that owns each one is named below.
+
+| Area | Current scope |
+|---|---|
+| Estimator families | the table under **The 22 estimators** -- one `DoubleMLXxx::new(...).fit()` shape, with the differences named in **API reference** |
+| Backend coverage | the targets this package is tested on -- the Status table below names them, and **Verification** states what was run on them |
+| Upstream reference | the **installed** `doubleml` package and `rdrobust` -- **Validated against upstream** names what each gate compares against |
+| Runtime dependencies | nothing outside `moonbitlang/core`; the two entries `moon.mod` still declares are dead, and **Dependency rule** says which |
+| Not included | no production-load testing and no speed comparison against upstream; no JSON in the library; no dependency-vulnerability scan -- **Not covered, so not claimed** lists the tooling gaps |
+
 ## Installation
 
 **Requires `moon 0.1.20261126` or newer.** Two things set that floor: the
@@ -105,7 +119,7 @@ Then reference it from `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/moonbit_doubleML@0.164.70",
+  "riantr/moonbit_doubleML@0.164.71",
 }
 ```
 
@@ -623,7 +637,7 @@ it is what makes the port *no worse* rather than better. Record:
 | Repository | `https://github.com/riantr/moonbit_doubleML` |
 | Author | `riantr` |
 | License | MIT (port of upstream `doubleml-for-py`, BSD-3-Clause) |
-| `moon.mod` version | **0.164.70** |
+| `moon.mod` version | **0.164.71** |
 | Toolchain | `moon 0.1.20261126` -- the version this release's tests, cross-checks and bit-exactness gate were run on, and the version every number in this table was re-verified on; a bare `moon` from `cli.moonbitlang.com` may be newer |
 | Source layout | flat, `moonbit_doubleML/` (the library) |
 | `.mbt` file count | **220** `.mbt` files (**65** production + **129** blackbox test + **26** whitebox test) |
@@ -764,7 +778,7 @@ zero when all the variation is between leaves.
 ## Project layout
 
 ```
-moonbit_doubleML/        <- the library (moon.mod v0.164.70, 220 .mbt files)
+moonbit_doubleML/        <- the library (moon.mod v0.164.71, 220 .mbt files)
   moon.pkg              <- the package's imports and supported targets
   ...                    <- one file per estimator + DGPs + score / nuisance kernels
   vectorized.mbt         <- v0.81.0+ vectorised cross-fit helpers
@@ -889,12 +903,45 @@ it is a record, not a live view. The **current** gate commands live in
 `moonbit` block in this README has a compiled twin:
 `_verify/_verify_readme_snippets_1650.py` compiles each one against this
 tree, and CI, the local gate and the publish workflow all run it. Those
-commands are in the repository; the registry publishes this one.
+commands are in the repository; the ones a reader can run are in
+**Verification** below.
 
 ```console
 $ moon test --target native --deny-warn
 Total tests: 1120, passed: 1120, failed: 0.
 ```
+
+## Verification
+
+The commands below are what CI runs on every push, and what this release's
+numbers come from. The registry publishes this file alone, so the commands a
+reader can run are here rather than only in the repository. Run them from the
+repository root -- **Quick Start** names the repo-root paths and quotes the
+suite's own transcript.
+
+```console
+$ moon fmt --check
+$ moon build --target native --deny-warn
+$ moon test --target native --deny-warn
+$ pip install doubleml numpy pandas statsmodels scikit-learn "rdrobust>=2,<3"
+$ python validate_irm_with_python.py
+```
+
+The `pip install` line is CI's own, and it comes first for a reason: without
+the upstream wheel and the scientific stack a validator dies on
+`ModuleNotFoundError` before it compares anything. The block shows a single
+validator; CI runs the whole `validate_*_with_python.py` family.
+
+The suite runs on every backend the package declares; the per-target totals
+are in the Status table above. The Python cross-checks compare
+the port against a second implementation, and the upstream gates compare it
+against upstream's own classes -- **Validated against upstream** describes
+both families and what each one is measured against.
+
+**What is not claimed.** This package has not been under production load, and
+no claim is made that it is faster than upstream's Python implementation:
+every comparison here is a numerical-agreement comparison, not a speed
+comparison.
 
 ## License
 

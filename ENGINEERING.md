@@ -26,7 +26,7 @@
 > `README.mbt.md`, which is the document the registry actually serves.
 >
 > *The round numbers below are not contiguous.*  The corrections start
-> at round 21 and run to round 93, and 11 of the numbers in between
+> at round 21 and run to round 94, and 11 of the numbers in between
 > (rounds 60-69, round 87) are not used.
 >
 > * **Round 21.** The propensity-margin paragraph further down quotes a
@@ -4206,6 +4206,227 @@
 >   and one against the CHANGELOG.  `_verify/_verify_ledger_counts_1650.py`
 >   (**104** checks).
 >
+> * **Round 94.** The house's README gate turned a claim it could not ASK into a
+>   FAILURE, a dry-run driver turned a vanished publisher into a RED tree, and
+>   the published page carried no runnable commands.
+>
+>   The QA pass was ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry
+>   `latest` -- **0.1.40** -- and `riantr/moonbit_static_analysis` at **0.6.0**.
+>   NEITHER TOOL MOVED, so the tool delta is already closed -- the round before
+>   measured it as ZERO -- and this round measured the TREE delta instead: two
+>   published trees, by two tools, every arm on a FRESH CLONE of a PUBLISHED
+>   commit, and every arm at the house's own SCOPE, the PACKAGE, with the budget
+>   PINNED.
+>
+>   *THE TREE DELTA IS ZERO, AND IT IS ZERO FOR A REASON.*  The two trees'
+>   package digests are IDENTICAL: the digest covers the package's SOURCE bytes,
+>   which is the analyser's input, so the library's source did not change
+>   between the last two releases, and the analysers' verdicts could not have
+>   changed with it.  The flow analyser reports the same **3644** findings, the
+>   same nine families at the same counts, the same **19** `BUDGET-EXCEEDED`
+>   sites; the static analyser's ONE actionable finding is the one this house
+>   already adjudicated.
+>
+>   *AND A TREE AND A TOOL THE ROUND BEFORE HAD ALREADY MEASURED WERE MEASURED
+>   AGAIN, AS A REPRODUCIBILITY CONTROL.*  The numbers landed on the round
+>   before's, finding for finding: a count that is unchanged is a COMPARISON,
+>   never a recollection.
+>
+>   *THE README-CLAIMS GATE'S PENDING BRANCH WAS DEAD CODE.*  The gate that
+>   re-derives the README's claims states that a claim whose input is not
+>   READABLE is PENDING, not FAIL -- "the upstream doubleml is not installed
+>   here" is a fact about the host, not a defect in the tree.  The claim
+>   returned the TUPLE `(None, reason)` and the runner tested `out is None`,
+>   and a tuple is never None, so the branch could not be taken and an
+>   unreadable input fell through to the failure path.
+>
+>   It failed CLOSED, so it was never a false green, and on a host that carries
+>   the upstream wheel it never fired at all -- which is why it survived a
+>   release.  It was a false RED on every host without the wheel, and the
+>   house's own rule is that a check which cannot ask must not be red: the
+>   tracked suite reads exit 2 as UNKNOWN, "the check could not ask", precisely
+>   so that an outage is not mistaken for a regression.
+>
+>   The fix is an EXPLICIT UNREADABLE STATE and a classifier that recognises
+>   every way a claim can say so: a bare `None`, the sentinel, and a TUPLE
+>   WHOSE VERDICT SLOT IS EMPTY are all PENDING.  The last of those is the
+>   shape the last round shipped, and the shape a future claim is most likely
+>   to write by accident, so it is the one that is pinned.  A PENDING run
+>   exits 2 and never 0: a gate that exits 0 after measuring nothing is worse
+>   than one that is red.
+>
+>   *THE GATE PROVES THE BRANCH INSTEAD OF ASSERTING IT.*  Its own section C
+>   makes the upstream probe fail the way it fails on a host without the wheel
+>   and requires the claim to REACH the unreadable state rather than to report
+>   a failure; it requires a wrong answer to still be a FAILURE and a right
+>   one to still be ok; and it pins the exit code.  The control arm is the
+>   gate read out of the committed tree under the same probe: as shipped it
+>   reports **2** failed and exits 1; fixed it reports **2** pending and exits
+>   2; with the upstream present, both are green.
+>
+>   *AND A WAITER THAT WAS KILLED LEFT NO TRACE.*  The release's own
+>   supervision had the same shape as the gate's: a waiter that waits for
+>   another step to finish is killed together with the process that launched
+>   it, and a killed waiter that says nothing looks exactly like a step that
+>   is still running.  The runtime kills a background task at one hour, and
+>   the release's wait outlived it by a minute, so the next stage was never
+>   launched and the release stopped with no red anywhere.
+>
+>   The house now holds three rules, and they are one rule about how a wait is
+>   SUPERVISED:
+>
+>     * a waiter that must outlive an hour is LAUNCHED DETACHED -- as its own
+>       hidden process, not as a child of the session that waits;
+>     * it writes a HEARTBEAT at the top of every poll, so that a kill is
+>       legible in the record instead of silent -- and a heartbeat is written
+>       even when the thing it waits for is ALREADY green, because a record
+>       with no heartbeat cannot tell a kill from a quick success;
+>     * its idle sweep EXCLUDES the process it waits for, or the sweep matches
+>       the very thing it is waiting on and refuses to launch the next stage.
+>
+>   The proof is the discipline itself, exercised end to end: a marker that
+>   arrives LATE is waited for and then acted on; a marker that is ALREADY
+>   green still leaves a heartbeat; a RED marker is not acted on, and the
+>   record says why.
+>
+>   *AND A DRY-RUN DRIVER TURNED A VANISHED PUBLISHER INTO A RED TREE.*  The
+>   round's own release sweep came back RED on the round-39 driver: "the table
+>   pairs DoubleMLBLP with v0.97.0", then "mechanism 6 repaired a failure --
+>   ABORT".  Nothing was wrong with the tree.  The citations verifier consults
+>   the publisher over HTTPS, and when the publisher becomes unreachable it
+>   SKIPS the checks it cannot perform -- rightly, because an unreachable
+>   publisher is not a wrong citation.  A skip is not a failure, so the
+>   verifier's FAILURE COUNT fell, and the driver's rule that a mechanism must
+>   never repair a failure read the fall as exactly that.
+>
+>   The driver's own docstring promised the opposite -- "a network outage never
+>   turns the tree red -- it only makes this dry-run unable to run" -- so the
+>   promise was FALSE, and it cost a release: the sweep reported the tree red
+>   for a reason that had nothing to do with the tree.
+>
+>   The fix asks WHICH it is.  A check that stopped failing while the verifier
+>   could still perform it is a repaired failure, and the driver exits 1.  A
+>   check that stopped failing because the verifier could not reach its
+>   subject is a MEASUREMENT THAT DID NOT HAPPEN: the driver exits 3, "unable
+>   to run", and the sweep counts the two apart, so "the tree failed" and "the
+>   measurement did not happen" are never the same sentence.  The control arm
+>   reproduces the historical false red against the driver as it shipped,
+>   shows the patched driver answering the same situation with exit 3, and
+>   shows the healthy path still publishing the same count.
+>
+>   *AND THE PUBLISHED PAGE CARRIED NO RUNNABLE COMMANDS.*  The registry
+>   publishes ONE file.  Everything the document said about how it was CHECKED
+>   was therefore a promise a reader could not act on: the Development section
+>   said the gate commands "are in the repository; the registry publishes this
+>   one", and showed a single command -- so the sentence and the block
+>   underneath it disagreed.  The peer READMEs on this registry put the
+>   commands IN the published page -- capnp's verification section and
+>   discord's Development section both do -- and capnp ALSO closes with
+>   an explicit statement of what is NOT claimed.  So does this one now: a
+>   **Scope** table that
+>   states the boundary before the reader reaches the API, a **Verification**
+>   section that carries the commands a reader can run and says where the
+>   numbers they produce are stated, and the sentence the document had never
+>   made -- this package has not been under production load, and no claim is
+>   made that it is faster than upstream's Python implementation.
+>
+>   *AND THE HOUSE'S OWN CHECK HELD THE NEW TABLE.*  The Scope table's first
+>   row was labelled "Estimators", and
+>   `_verify/_verify_manifest_descriptions_1680.py` (**32** checks) reads the
+>   README's estimator row by its FIRST CELL -- so a second row with that
+>   label shadowed the real one and the check reported that the README omitted
+>   every family the package ships.  The check was right about the tree and
+>   wrong about the document's intent, and the fix belongs in the PROSE, not in
+>   the check: the Scope row now reads "Estimator families", and the estimator
+>   table keeps the label the check reads.  A check that cannot tell two rows
+>   apart is a check that fires on a table it was not written for, and the
+>   row's label was the thing that collided.
+>
+>   *AND THE AUDIT FOUND NO STALE NUMBER, WHICH IS A RESULT AND NOT AN
+>   ACCIDENT.*  Before the document was touched, every claim it makes was
+>   measured against the live tree: the suite on all four backends, the
+>   Python cross-checks, the upstream gates, the `adjust_ps` call sites, the
+>   bit-exact scope, the literature citations, the bare `moon test` behaviour
+>   and the per-driver example claims.  Every one of them was already
+>   correct -- and two probes that first appeared to CONTRADICT it were the
+>   probes' own fault, not the document's: one counted the upstream source
+>   quoted INSIDE A COMMENT as if it were a call site, and another counted a
+>   doc comment and the function's own DEFINITION as call sites.  A probe that
+>   cannot tell a call from a quotation of a call manufactures findings.  So
+>   the revision's content is not a corrected number but a MISSING one: the
+>   numbers were there, and nothing said what they were measured with.
+>
+>   *The count that moved.*  `_verify/_verify_readme_claims_1650.py` publishes
+>   **62** checks: the gate's PENDING path is six checks of its own now, and
+>   every one of them is proved to bite.
+>
+>   *The count that did not move.*  `_verify/_verify_ledger_counts_1650.py`
+>   (**104** checks): this round's ledger names no check the banner did not
+>   name before, so the check that holds the banner's published counts makes
+>   no more checks than it did.
+>
+>   *A check that grew.*  `_verify/_verify_repro_paths_1650.py` published
+>   **30** and makes **32**: the published page now carries a reproduction
+>   command, and the command is in BOTH copies of the README -- and a command
+>   is a check.  The count moved because the document moved, and the document
+>   moved because a reader of the published page can now RUN something.
+>
+>   *AND A COMMENT IN THE CI WORKFLOW SAID IT DID NOT PASS `--full`, TWO
+>   LINES ABOVE A STEP THAT PASSES IT.*  `.github/workflows/check.yml`
+>   explained why `api_test` and `security_dast` were pulled out of the
+>   full scope, and the explanation contradicted the step underneath it:
+>   "They are full scope, and NEITHER this workflow nor publish.yml passes
+>   `--full` -- so they were running nowhere", and "This is NOT `--full`" --
+>   directly above a step that reads `qa_loop/run.py --allow-inert --full
+>   --only api_test,security_dast`.  The comment was wrong about the
+>   workflow it sits in, and it was wrong in the past tense about the
+>   whole house: the README's "Not covered, so not claimed" section tells
+>   the reader that no CI workflow runs the `mutation` check, and THAT claim
+>   is true -- because the `--full` run is narrowed by `--only`, so the
+>   runner's own selection rule excludes `mutation` and `fuzz`.
+>
+>   The fix is to the PROSE, not the behaviour: the step's command is
+>   byte-identical to the one it was, and the comment now says what the
+>   step does -- it PASSES `--full` but NARROWS it with `--only`, so it runs
+>   those two checks and nothing else.  A comment that contradicts the
+>   command beneath it is the same defect as the README's Development
+>   section contradicting the block underneath it, and it is the same
+>   defect in a file a reader never sees published: the prose has to agree
+>   with the tree whether or not anyone is looking.
+>
+>   *AND A COMMAND A READER CANNOT RUN IS NOT A COMMAND.*  The Verification
+>   section this round added publishes the commands CI runs, and one of them --
+>   the Python cross-check -- cannot run on a machine that has not installed
+>   the upstream wheel and the scientific stack: the validator dies on
+>   `ModuleNotFoundError` before it compares anything.  The README never said
+>   so, and the house had already been bitten by exactly this: a CI job that
+>   ran the cross-check scripts with no dependency install died on
+>   `No module named 'numpy'`, and the comment that records it sits in the
+>   workflow.
+>
+>   The fix is to publish the install line CI itself runs, in the block, above
+>   the validator that needs it.  A section that promises runnable commands
+>   and omits the one command that makes them runnable is the same defect as
+>   it -- one step later.
+>
+>   *AND THE NEW SECTIONS REPEATED FACTS THE CHECKS HOLD, SO A DRY-RUN THAT
+>   BROKE ONE COPY FOUND ANOTHER STILL STANDING.*  The Scope table named the
+>   four targets in a row of its own, and the Verification section quoted the
+>   suite's transcript -- a fact the Quick Start and the Development section
+>   already quote.  The sweep caught both, and it caught them the only way it
+>   could: the round-59 driver's mechanism that cuts the `| Backends |` row cut
+>   the SCOPE row and left the Status table's row standing, and the round-79
+>   driver's mechanism that breaks the transcript in the two places it knows
+>   about left the THIRD copy standing.  Both mechanisms went FLAT, and a flat
+>   mechanism is worse than no mechanism at all: it is reported as a proof.
+>
+>   The fix is to the PROSE, not to the checks: the Scope row no longer names
+>   the targets -- it points at the Status table, which owns them -- and the
+>   Verification block is a list of commands, like the peer's, with the
+>   transcript left where the Quick Start already puts it.  A section that
+>   POINTS AT another section must not also REPEAT what that section owns:
+>   each fact is stated once, in the section that owns it, and a second copy of
+>   a fact is a place a broken promise can hide.
 
 >
 >

@@ -3,8 +3,8 @@
 _1680 series. Measured on `b922349` plus the uncommitted LPLR gate work._
 
 > **Re-audited 2026-10-20 (round 17).** This is **one of the two** `_verify/`
-> records the shipped `README.mbt.md` cites (at its line 567; the other is
-> `_verify/UPSTREAM_PROVENANCE.md`, cited at its lines 16, 208, 836), so
+> records the shipped `README.mbt.md` cites (at its line 581; the other is
+> `_verify/UPSTREAM_PROVENANCE.md`, cited at its lines 16, 222, 850), so
 > every promise made here is a promise the README inherits. The record was
 > added at `d3ac364` (2026-10-16) and had never been re-audited; 33 commits
 > have since touched the record and 18 have touched the port's LPLR surface.
