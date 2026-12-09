@@ -4752,6 +4752,130 @@ __GAP_NOTE__
 >   POINTS AT another section must not also REPEAT what that section owns:
 >   each fact is stated once, in the section that owns it, and a second copy of
 >   a fact is a place a broken promise can hide.
+>
+> * **Round 95.** The README's runnable commands now stand where a reader meets
+>   them, and the sections that point at numbers were made to agree with the
+>   sections that own them.
+>
+>   *THE QUICK START RAN A PYTHON VALIDATOR BEFORE THE LINE THAT MAKES IT RUN.*
+>   The Quick Start's console block published `$ python validate_irm_with_python.py`
+>   while the document's only `pip install` line sat 782 lines later, in
+>   **Verification**: a reader who followed the page top to bottom met the
+>   validator before the install it imports.  The install line now sits
+>   directly above the validator, in the Quick Start block itself, and the
+>   preamble says what it adds.
+>
+>   *AND THE NEW SECTIONS POINTED AT NUMBERS OWNED BY SECTIONS THEY DID NOT
+>   NAME.*  A fresh-eyes audit measured three pointer defects.  The
+>   **Verification** section said the install line "comes first" in a block
+>   that orders it fourth, and promised "what CI runs on every push" for a
+>   block that shows one target of four.  The Scope table's "Not included" row
+>   pointed at the tooling-gaps section for facts that section does not state
+>   (production load, JSON), collapsed two different upstream references into
+>   one "installed" row, and repeated a count **Dependency rule** owns.  And
+>   the Scope preamble promised an owner for every number in the document
+>   while its table names five sections.
+>
+>   The fixes are prose-only, and every one was re-measured: the
+>   **Verification** block is the commands, with the `pip install` line's
+>   justification matching the block's real order; the suite sentence says CI
+>   runs it once per target; the Scope rows point at **Verification**,
+>   **Attribution** and **Dependency rule**; and the preamble claims what the
+>   table does.  The audit's other findings -- the transcript's second home,
+>   the block's missing success signal -- are answered by the same edit:
+>   **Verification** now says where the transcript lives and what a pass
+>   prints.  No number moved, and the CHANGELOG publishes the three findings a
+>   reader can act on.
+>
+>   *AND THE TREE'S OWN LOAD CHECK WAS DISCLOSED.*  The QA harness registers a
+>   `load_stress` check -- a sustained repeat of one example, with no
+>   concurrency, no sustained-load profile and no SLO -- which the README's
+>   "Not covered" section did not mention.  It now sits beside `mutation` and
+>   `fuzz`, and like them it runs in no CI workflow.
+>
+>   *AND THE ANALYSER MOVED TWICE UNDER THE RELEASE, AND THE HOUSE'S OWN
+>   MEASUREMENT OF IT READ THE TOOL'S REPORT BY A NAME.*  The QA pass was
+>   ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry `latest` --
+>   **0.1.44** -- and the registry's `latest` moved TWICE while this release
+>   was being written: 0.1.42, then 0.1.43, then 0.1.44.  The house measured
+>   all of them on ONE clone of the package and compared them RECORD BY
+>   RECORD, because a version that moves under a measurement is a measurement
+>   that cannot be compared with anything.
+>
+>   *THE TREE DELTA IS ZERO.*  The package digest is **sha256:893237df** -- the
+>   same digest the last release's record carries -- and the digest covers the
+>   package's SOURCE bytes, which are the analyser's input.  This round
+>   changed no `.mbt` file, so the library's verdicts could not have changed
+>   with it.
+>
+>   *THE TOOL DELTA IS NOT ZERO.*  At **0.1.40** -- the version the last two
+>   releases published -- the flow analyser reports **3644** findings; at
+>   **0.1.42** it reports **3529**; at **0.1.43** **3530**; and at **0.1.44**
+>   **3530** again, byte for byte: the two findings files are IDENTICAL, sha256
+>   and all.  The 0.1.42 -> 0.1.43 step adds exactly ONE finding and relabels
+>   the rest: **3414** common records gain a `scope: "project"` field, the
+>   **19** `BUDGET-EXCEEDED` records reword their message and their evidence
+>   ("this function's OWN step budget"), **32** `TAINT-INDEX` records reword
+>   their evidence, and the one new record is an `INTEGER-OVERFLOW` at
+>   `expand_v116_test.mbt:58`.  The nine families, their counts, and the
+>   **19** `BUDGET-EXCEEDED` SITES are the same at every version.  The
+>   published count is the findings FILE's records -- the tool's own summary
+>   agrees -- and the report's packages table carries a second number under
+>   the heading "Findings" that is not that quantity, which is why the source
+>   is named here rather than left to be inferred.
+>
+>   *AND THE MEASUREMENT BROKE ON THE RENAME.*  The tool renamed its report's
+>   budget column -- "Its own budget" became "Its own package step budget" --
+>   and the house's measurement read that cell by its exact NAME.  The name was
+>   gone, the lookup returned nothing, and the record published
+>   `budget_spent: false`: the OPPOSITE of the tool's own cell, which says
+>   `spent`.  The gate caught it -- the rule that a run which skipped **1137**
+>   functions must say the budget was spent, and the control arm that proves
+>   that rule bites -- so the release BLOCKED instead of publishing the false
+>   fact.  The fix reads the table by WHAT its cells are: the budget column
+>   is found by its SHAPE, the cell is mapped through an explicit vocabulary,
+>   and a cell that cannot be read is REFUSED rather than read as a verdict.
+>   The record now states the tool's own column and cell verbatim, and
+>   `_verify/_verify_analyser_evidence_1650.py` publishes **12** checks, every
+>   one of them proved to BITE.
+>
+>   *AND THE VERSION IS PINNED NOW, THE WAY THE BUDGET IS.*  A version
+>   resolved at run time is a version that can move between the run and the
+>   release that publishes it, and this registry's `latest` moved twice while
+>   the release was written.  The pin lives in the tracked measurement script,
+>   the release path reads no network at all, and moving the pin is a visible
+>   act in the diff -- the discipline the step budget already had.
+>
+>   *AND THE ONE NEW FINDING IS ADJUDICATED, NOT DROPPED.*  The new record is
+>   an `INTEGER-OVERFLOW` at `expand_v116_test.mbt:58`, `v116_lcg`: "the result
+>   may leave the range of its integer type", with the evidence "result
+>   [-2147483647,2147483648] vs type [-2147483648,2147483647]".  The
+>   arithmetic is Int64 BY CONSTRUCTION -- `1103515245L * (i + 1).to_int64() +
+>   salt.to_int64()` -- and the file says why in its own comment: 2147483648
+>   does not fit an Int32 literal.  The reachable inputs are `i` in [0, 239]
+>   and `salt` in {12345, 777}, so the largest intermediate is
+>   264 843 851 545 -- three orders of magnitude inside Int64.  What the tool
+>   reports is the remainder bound of `% 2^31` typed as Int32: the upper
+>   endpoint IS the modulus, and the lower endpoint needs a negative dividend,
+>   which the reachable inputs never produce.  So the finding is a FALSE
+>   POSITIVE on the reachable inputs, and it stands on a tracked TEST fixture
+>   rather than on library code.  It is adjudicated here, not edited away: the
+>   test is correct, and the tool's range model is what is imprecise.
+>
+>   *The count that grew.*  `_verify/_verify_path_promises_1650.py` published
+>   **537** and makes **538** checks: a path named in prose is a check, and this
+>   round's ledger names the site the new tool version adds.
+>
+>   *AND THE ROUND-48 DRIVER'S PUBLISHED COUNT WAS STALE.*  This release's own
+>   sweep came back RED on `_verify/_dryrun_round48_1650.py`, one driver of the
+>   57 it runs: the CHANGELOG and this banner published **20** failures for it,
+>   and the tree measures **18**.  The count moved because the DOCUMENT GOT
+>   STRONGER, not weaker -- the Scope table's "Upstream reference" row now
+>   names rdrobust for the RDD arm as well, so the mechanism that deletes the
+>   Attribution's sentence no longer takes the README's last mention of it with
+>   it.  The promise is kept TWICE now, and every mechanism still GROWS the
+>   count: one check fewer per README copy is what a stronger document buys.
+>   The run ends at **18** failures.
 
 >
 >
@@ -4963,17 +5087,17 @@ import {
 # numbers.
 SCOPE = """## Scope
 
-What this package covers, and what a reader must not take it for. Every
-number this document states is measured and re-derived from the tree, and the
-section that owns each one is named below.
+What this package covers, and what a reader must not take it for. Each row
+names the section that holds its area -- and the numbers those sections
+state are measured and re-derived from the tree.
 
 | Area | Current scope |
 |---|---|
 | Estimator families | the table under **The 22 estimators** -- one `DoubleMLXxx::new(...).fit()` shape, with the differences named in **API reference** |
 | Backend coverage | the targets this package is tested on -- the Status table below names them, and **Verification** states what was run on them |
-| Upstream reference | the **installed** `doubleml` package and `rdrobust` -- **Validated against upstream** names what each gate compares against |
-| Runtime dependencies | nothing outside `moonbitlang/core`; the two entries `moon.mod` still declares are dead, and **Dependency rule** says which |
-| Not included | no production-load testing and no speed comparison against upstream; no JSON in the library; no dependency-vulnerability scan -- **Not covered, so not claimed** lists the tooling gaps |
+| Upstream reference | upstream's `doubleml-for-py`, and `rdrobust` for the RDD arm -- two different packages; **Validated against upstream** names what each gate compares against |
+| Runtime dependencies | nothing outside `moonbitlang/core`; **Dependency rule** names the dead entries `moon.mod` still declares |
+| Not included | no production-load testing and no speed comparison against upstream; no JSON in the library; no dependency-vulnerability scan -- the first two are closed by **Verification** and **Attribution**, and **Not covered, so not claimed** lists the tooling gaps |
 """
 
 # --------------------------------------------------------------------------- #
@@ -5010,11 +5134,10 @@ section that owns each one is named below.
 # place the transcript lives.
 VERIFICATION = """## Verification
 
-The commands below are what CI runs on every push, and what this release's
-numbers come from. The registry publishes this file alone, so the commands a
-reader can run are here rather than only in the repository. Run them from the
-repository root -- **Quick Start** names the repo-root paths and quotes the
-suite's own transcript.
+The commands below are a reader's run of the check, build and test; CI
+also runs the `pyexample_*` gates and the `moonbit`-block compile. Run
+these from the **repository root** -- **Quick Start** names the repo-root
+paths and the transcript; **Development status** repeats the total.
 
 ```console
 $ moon fmt --check
@@ -5024,21 +5147,19 @@ $ pip install doubleml numpy pandas statsmodels scikit-learn "rdrobust>=2,<3"
 $ python validate_irm_with_python.py
 ```
 
-The `pip install` line is CI's own, and it comes first for a reason: without
-the upstream wheel and the scientific stack a validator dies on
-`ModuleNotFoundError` before it compares anything. The block shows a single
-validator; CI runs the whole `validate_*_with_python.py` family.
+The `pip install` line is CI's own, set above the validator so the block
+runs whole: without the upstream wheel and the scientific stack the
+validator dies on `ModuleNotFoundError` first. The Quick Start carries it
+where the validator is met first, and a pass prints the total it quotes;
+CI runs the whole `validate_*` family, the block one of it.
 
-The suite runs on every backend the package declares; the per-target totals
-are in the Status table above. The Python cross-checks compare
-the port against a second implementation, and the upstream gates compare it
-against upstream's own classes -- **Validated against upstream** describes
-both families and what each one is measured against.
+CI runs the suite once per target; the per-target totals are in the Status
+table above. The cross-checks compare with a second implementation, the
+upstream gates with upstream's own classes (**Validated against upstream**).
 
-**What is not claimed.** This package has not been under production load, and
-no claim is made that it is faster than upstream's Python implementation:
-every comparison here is a numerical-agreement comparison, not a speed
-comparison.
+**What is not claimed.** This package has not been under production load;
+no speed claim is made over upstream's Python, and every comparison here
+is a numerical-agreement comparison, not a speed comparison.
 """
 
 # The upstream-correspondence note.  The full derivation is in ENGINEERING.md.
@@ -7191,6 +7312,20 @@ NEW_76_BRACKET = ("`ml_g` deliberately stays OLS (it models `E[y | x]`, not "
 PATCHES.append((OLD_76_REFERENCE, NEW_76_REFERENCE))
 PATCHES.append((OLD_76_SSM, NEW_76_SSM))
 PATCHES.append((OLD_76_BRACKET, NEW_76_BRACKET))
+
+PATCHES.append((
+    # round 95: the Quick Start's block, validator line preceded by its install
+    "standard error    = 0.08875683254582736\n...\n\n$ python validate_irm_with_python.py\n",
+    "standard error    = 0.08875683254582736\n...\n\n$ pip install doubleml numpy pandas statsmodels scikit-learn \"rdrobust>=2,<3\"\n$ python validate_irm_with_python.py\n"))
+
+PATCHES.append((
+    # round 95: the QA harness's `load_stress` check, disclosed beside
+    # `mutation` and `fuzz` -- the document that says nothing covers load
+    # should say what load check the tree carries and where it runs (nowhere).
+    "repeats that one run, and no CI workflow runs it either. And the two",
+    "repeats that one run, and no CI workflow runs it either. The QA harness also\n"
+    "registers a `load_stress` check -- a sustained repeat of one example, no\n"
+    "concurrency, no load profile, no SLO -- in no CI workflow. And the two"))
 
 
 # ==============================================================================

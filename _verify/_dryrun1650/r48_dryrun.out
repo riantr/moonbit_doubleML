@@ -10,6 +10,6 @@ B. the mechanisms, one at a time
    5. the estimator table drops a row
 
 C. the published failure count
-  the driver counted 20 failures
-  42 checks, 19 failed
+  the driver counted 18 failures
+  42 checks, 17 failed
   ? checks, 1 failed

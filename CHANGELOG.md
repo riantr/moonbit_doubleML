@@ -9,6 +9,179 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.72] -- The runnable commands now stand where a reader meets them, the sections that point at numbers were made to agree with the sections that own them, the house's analyser measurement read the tool's report by a name the tool had renamed, and the round-48 dry-run's published failure count did not track the README this release strengthened
+
+`moon.mod` moves 0.164.71 -> 0.164.72.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- re-measured on the toolchain this release names, not carried over.
+
+This release closed **5** findings.  THREE are defects in the document's OWN
+NAVIGATION rather than in the library: the Quick Start ran a Python validator
+before the document published the line that installs what it imports; the
+Verification section described an order its own block did not have; and the
+Scope table pointed at sections that did not own the facts its rows named.
+The FOURTH is a defect in the house's own ANALYSER MEASUREMENT: it read the
+tool's report by a column NAME, the tool renamed the column, and the record
+published a budget verdict the tool's own report contradicts.  The FIFTH is a
+defect in the release's own PUBLISHED COUNT: the round-48 dry-run published a
+failure count of 20, and the README this release strengthened measures 18.
+
+### Fixed -- the Quick Start ran a Python validator before the line that makes it run
+
+`validate_irm_with_python.py` imports numpy, the upstream `doubleml` wheel and
+scikit-learn at module level.  Without them it dies on `ModuleNotFoundError`
+before it compares anything -- the failure the house already recorded in
+`.github/workflows/check.yml` ("this job had no dependency install, so every
+one of them died in 0.03s").  And the document's ONLY `pip install` line sat
+782 lines below the validator's first appearance, in the Verification section:
+a reader who followed the published page top to bottom met the validator
+before the line that makes it work.
+
+The Quick Start's console block now publishes the install line directly above
+the validator, and the preamble says what it adds.  The gap was pre-existing --
+`git diff HEAD -- README.mbt.md` for the round-94 revision is pure addition
+plus two version bumps, so the revision neither introduced nor worsened it --
+and fixing it was deferred a round rather than done inside a green chain.  This
+round fixed it.
+
+### Fixed -- the Verification section described an order its own block did not have
+
+The section opened with "The commands below are what CI runs on every push",
+and its install paragraph said the `pip install` line "comes first for a
+reason".  Neither sentence described the block underneath it: the block orders
+the install FOURTH, behind `moon fmt`, `moon build` and `moon test`, and CI on
+every push runs materially more than those five commands -- a four-target
+matrix, the README-snippet compile, the nine `pyexample_*` upstream gates and
+the QA loop.
+
+The block still shows one target of the matrix -- it is the shortest complete
+run -- but the section now says so: the suite sentence reads "CI runs the
+suite once per target", the install paragraph says the line is set above the
+validator so the block can be run as a whole, and the section names the
+upstream gates and the snippet compile as separate steps.  The section also
+now says what a pass prints, without repeating a number the Quick Start's
+transcript owns.
+
+### Fixed -- the Scope table pointed at sections that did not own the facts it named
+
+A fresh-eyes audit of the round-94 sections measured three pointer defects in
+the Scope table and its preamble.  The preamble said "the section that owns
+each one is named below" for every number in the document, while its table
+names five sections; the "Not included" row pointed at "Not covered, so not
+claimed" for facts that section does not state (production load, JSON); the
+"Upstream reference" row called `doubleml` and `rdrobust` "the installed
+`doubleml` package" as if they were one reference; and the "Runtime
+dependencies" row repeated "the two entries" -- a count the Dependency rule
+section owns -- in the very row that points at it.
+
+The fixes are prose-only: the preamble claims what the table does, the
+"Not included" row names the sections that close its first two items, the
+"Upstream reference" row says the two packages are different, and the
+dependency row points without repeating the count.
+
+AND THE TREE'S OWN LOAD CHECK WAS DISCLOSED.  The audit found the QA
+harness's `load_stress` check -- a sustained repeat of one example, with no
+concurrency, no sustained-load profile and no SLO -- unmentioned by the
+document that says nothing covers load.  "Not covered, so not claimed" now
+names it beside `mutation` and `fuzz`, and like them it runs in no CI
+workflow.
+
+The audit's other findings were answered by the same edits and recorded in
+the ledger: the Verification section's pointer at the transcript named only
+one of the two sections that quote it (it now names both), and the block
+showed commands with no signal of what success looks like (it now says).  No
+number moved: the suite still publishes 1120 / 1126 / 1120 / 1120 and the
+reproduction-command count is unchanged, because the install line is not a
+Python command and the check counts Python commands.
+
+### Fixed -- the house's analyser measurement read the tool's report by a column NAME, and the tool renamed the column: the record published a budget verdict the tool's own report contradicts
+
+The QA pass was ANCHORED TO THE REGISTRY: `riantr/LunaFlow` at its registry
+`latest` -- **0.1.44**.  The registry's `latest` moved TWICE while this
+release was being written (0.1.42 -> 0.1.43 -> 0.1.44), and the house's own
+measurement of the analyser broke on the second of those moves.
+
+The tool renamed the budget column of its report table -- "Its own budget"
+became "Its own package step budget" -- and the measurement read that cell by
+its exact NAME.  The name was gone, the lookup returned nothing, and the
+record published `budget_spent: false`: the OPPOSITE of the tool's own cell,
+which says `spent`.  The gate caught it -- the rule that a run which skipped
+**1137** functions must say the budget was spent, and the control arm that
+proves that rule bites -- so the release BLOCKED instead of publishing the
+false fact.
+
+The fix reads the table by WHAT its cells are.  The budget column is found by
+its SHAPE -- exactly one column whose header says "budget" -- the cell is
+mapped through an explicit vocabulary, and a cell that cannot be read is
+REFUSED rather than read as a verdict.  The record now states the tool's own
+column and cell verbatim, and `_verify/_verify_analyser_evidence_1650.py`
+publishes **12** checks, every one of them proved to BITE.  The analyser's
+VERSION is now PINNED in the tracked measurement script, the way the step
+budget already was, because a version resolved at run time is a version that
+can move between the run and the release that publishes it.
+
+THE TREE DELTA IS ZERO AND THE TOOL DELTA IS NOT.  The package digest is
+**sha256:893237df** -- the same digest the last release's record carries --
+and it covers the package's SOURCE bytes, which are the analyser's input;
+this release changed no `.mbt` file.  But the tool moved: at **0.1.40** --
+the version the last two releases published -- the analyser reports **3644**
+findings, at **0.1.42** it reports **3529**, at **0.1.43** **3530**, and at
+**0.1.44** **3530** again, byte for byte -- the two findings files are
+IDENTICAL, sha256 and all.  The 0.1.42 -> 0.1.43 step adds exactly ONE
+finding and relabels the rest: **3414** records gain a `scope: "project"`
+field, the **19** `BUDGET-EXCEEDED` records reword their message, **32**
+`TAINT-INDEX` records reword their evidence, and the nine families and the
+**19** `BUDGET-EXCEEDED` SITES are unchanged.  The published count is the
+findings FILE's records, which the tool's own summary agrees with.
+
+AND THE ONE NEW FINDING IS ADJUDICATED, NOT DROPPED.  It is an
+`INTEGER-OVERFLOW` at `expand_v116_test.mbt:58`, `v116_lcg`, on a tracked
+TEST fixture.  The arithmetic is Int64 BY CONSTRUCTION -- `1103515245L *
+(i + 1).to_int64() + salt.to_int64()` -- the reachable inputs are `i` in
+[0, 239] and `salt` in {12345, 777}, so the largest intermediate is
+264 843 851 545, and what the tool reports is the remainder bound of `% 2^31`
+typed as Int32: an upper endpoint that IS the modulus, and a lower endpoint
+that needs a negative dividend the reachable inputs never produce.  The
+finding is a FALSE POSITIVE on the reachable inputs, and the test is correct
+-- so it is adjudicated, not edited away.
+
+*THE COUNT THAT MOVED.*  `_verify/_verify_path_promises_1650.py` published
+**537** and makes **538** checks: a path named in prose is a check, and this
+release's ledger names the site the new tool version adds.
+
+### Fixed -- the round-48 dry-run's published failure count did not track the README this release strengthened
+
+This release's own release sweep came back RED on one driver of the 57 it runs.
+The CHANGELOG and the ENGINEERING banner both publish a failure count for that
+driver, and both published **20**; the tree measures **18**.  The driver
+refuses to run over a disagreement between the published number and the
+measured one, so the release BLOCKED rather than publish a count it could not
+witness.
+
+The count moved because the DOCUMENT GOT STRONGER, not weaker.  The Scope
+table's "Upstream reference" row now names rdrobust for the RDD arm as well,
+so the mechanism that deletes the Attribution's sentence no longer takes the
+README's last mention of it with it: the promise that the README names the
+rdrobust arm is now kept TWICE, and one check fewer fires per README copy.
+Every mechanism still GROWS the count, and the run still ends at a number the
+tree produces.
+
+The published count is now the count this tree measures:
+
+- `_verify/_dryrun_round48_1650.py` -- five mechanisms, one per promise: the
+  Attribution's comparison claim, the small-n caution, the upstream-gate
+  reference, the migration paragraph's set and the estimator table.  It
+  requires the failure count to GROW at every step: **18** failures at the
+  end.
+
+### Verified ---
+
+- local gate: 68 steps, 0 failed
+- tracked verifier suite: 100 passed / 0 failed / 0 unknown
+- the tracked contract in a FRESH CLONE: **0** of **100** fail
+- `typos` v1.19.0: exit 0 over the committed tree
+- test counts: 1120 / 1126 / 1120 / 1120 (native / wasm-gc / wasm / js)
+
 ## [0.164.71] -- The house's README gate turned a claim it could not ASK into a FAILURE, a dry-run driver turned a vanished publisher into a RED tree, and the published page carried no runnable commands
 
 `moon.mod` moves 0.164.70 -> 0.164.71.  No estimator behaviour changed, and the

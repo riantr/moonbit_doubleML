@@ -1,4 +1,6 @@
 {
+  "budget_cell": "spent",
+  "budget_column": "Its own package step budget",
   "budget_exceeded": 19,
   "budget_exceeded_sites": [
     "apo.mbt:2127 DoubleMLAPOS::confint",
@@ -27,15 +29,15 @@
     "BUDGET-EXCEEDED": 19,
     "DIVISION-BY-ZERO": 14,
     "INDEX-OOB": 711,
-    "INTEGER-OVERFLOW": 90,
+    "INTEGER-OVERFLOW": 164,
     "RANGE-VIOLATION": 1442,
-    "TAINT-ALLOC": 968,
-    "TAINT-INDEX": 367,
-    "TAINT-INDEX-RANGE": 12,
+    "TAINT-ALLOC": 918,
+    "TAINT-INDEX": 239,
+    "TAINT-INDEX-RANGE": 2,
     "UNSUPPORTED": 21
   },
   "files": 220,
-  "findings": 3644,
+  "findings": 3530,
   "flags": [
     "--funnel",
     "--max-cfg-functions",
@@ -53,7 +55,8 @@
   "scope_dir": "moonbit_doubleML",
   "scope_name": "riantr/moonbit_doubleML",
   "step_budget": 100000,
-  "steps": 100619,
+  "steps": 100295,
   "tool": "riantr/LunaFlow",
-  "tool_version": "0.1.40"
+  "tool_coordinate": "riantr/LunaFlow@0.1.44",
+  "tool_version": "0.1.44"
 }

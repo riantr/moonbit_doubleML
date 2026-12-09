@@ -34,9 +34,26 @@ WHAT IT DOES
      about THIS package.
 
 The budget is given EXPLICITLY, not left at the tool's default: a default
-that moves under the house would move the evidence silently.
+that moves under the house would move the evidence silently.  The TOOL
+VERSION is pinned for the same reason, and it is pinned HERE, in the tracked
+script: a version resolved at run time is a version that can move between the
+run and the record -- and between the record and the release that publishes
+it.  The registry's `latest` moved TWICE while this release was being
+written (0.1.42 -> 0.1.43 -> 0.1.44), so a run that resolved `latest` would
+have named a version the release could not have published.
+
+TO MOVE THE PIN: run this script with `--resolve` to read the registry's
+latest, measure that version against the pinned one on the same clone (the
+house's protocol: one clone, every arm, compared record by record), and then
+change the ONE line below.  The move is a visible act in the diff, and the
+release that makes it publishes the delta it measured.
+
+And the tool's table is read by WHAT its cells are, not by their names: the
+budget column has been renamed by the tool between versions, and a report
+whose budget cell cannot be read is REFUSED rather than read as a verdict.
 
 Run: python _verify/_measure_analyser_package_1650.py [--out <record.json>]
+     python _verify/_measure_analyser_package_1650.py --resolve
 """
 import glob
 import hashlib
@@ -64,6 +81,12 @@ PACKAGE_NAME = "riantr/moonbit_doubleML"
 ANALYSER = "riantr/LunaFlow"
 ANALYSER_FLAGS = ["--funnel", "--max-cfg-functions", "3000", "--max-cfg", "12",
                   "--max-total-steps", "100000"]
+
+# The analyser's VERSION, PINNED.  It was the registry's `latest` when this
+# release resolved it, and it is named here so the evidence cannot move under
+# the house: the run, the record and the release that publishes the record
+# all name this version, and they cannot disagree.
+ANALYSER_VERSION = "0.1.44"
 
 
 # --------------------------------------------------------------------------- #
@@ -106,20 +129,41 @@ def package_digest(d, files):
 # --------------------------------------------------------------------------- #
 # the tool's version, from the registry
 # --------------------------------------------------------------------------- #
-def tool_version(module):
+def resolve_latest(module, attempts=3):
+    """The registry's latest version of this module.
+
+    This is the re-pin procedure's helper -- it is how the house finds out
+    that the pin has moved -- and it is the ONLY thing in this script that
+    reads the network.  The release path is offline by design.
+
+    A read that fails is retried, and a read that keeps failing STOPS the
+    procedure: the pin must never be moved to a version nobody could read.
+    """
     url = "https://mooncakes.io/api/v0/modules/%s" % module
-    req = urllib.request.Request(url, headers={"User-Agent": "mavis-qa"})
-    raw = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
-    data = json.loads(raw)
-    entries = data if isinstance(data, list) else data.get("versions", [])
-    vs = []
-    for e in entries:
-        if isinstance(e, dict) and e.get("version"):
-            vs.append(e["version"])
-        elif isinstance(e, str):
-            vs.append(e)
-    vs.sort(key=lambda v: tuple(int(p) for p in v.split(".")))
-    return vs[-1] if vs else "unknown"
+    last = None
+    for attempt in range(1, attempts + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "mavis-qa"})
+            raw = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+            data = json.loads(raw)
+            entries = data if isinstance(data, list) else data.get("versions", [])
+            vs = []
+            for e in entries:
+                if isinstance(e, dict) and e.get("version"):
+                    vs.append(e["version"])
+                elif isinstance(e, str):
+                    vs.append(e)
+            if not vs:
+                raise SystemExit("!! the registry lists no version of %s" % module)
+            vs.sort(key=lambda v: tuple(int(p) for p in v.split(".")))
+            return vs[-1]
+        except SystemExit:
+            raise
+        except Exception as exc:                       # noqa: BLE001
+            last = exc
+            print("   (registry read failed: %s -- attempt %d of %d)"
+                  % (exc, attempt, attempts))
+    raise SystemExit("!! the registry read failed %d times: %s" % (attempts, last))
 
 
 # --------------------------------------------------------------------------- #
@@ -128,6 +172,19 @@ def tool_version(module):
 def cell(txt, label):
     m = re.search(r"(?m)^\|\s*%s\s*\|\s*([^|]+?)\s*\|" % re.escape(label), txt)
     return m.group(1).strip() if m else None
+
+
+def need_cell(txt, label):
+    """A cell the measurement cannot do without: absent means REFUSED.
+
+    A missing cell used to reach the record as `None`, and a `None` turned
+    into a number is a number nobody measured.
+    """
+    v = cell(txt, label)
+    if v is None:
+        raise SystemExit("!! the report has no %r cell -- refusing to measure it"
+                         % label)
+    return v
 
 
 def packages_table(txt):
@@ -146,19 +203,63 @@ def packages_table(txt):
     return dict(zip(head, data))
 
 
+def budget_column(head):
+    """The packages table's budget column -- found by WHAT it is.
+
+    The tool renames this column between versions -- "Its own budget" at
+    0.1.40, "Its own package step budget" at 0.1.43 -- so the column is found
+    by its SHAPE.  A report with no such column, or with more than one, is
+    REFUSED: reading a missing cell as "the budget was not spent" is how a
+    measurement publishes a verdict the tool's own report contradicts.
+    """
+    hits = [h for h in head if "budget" in h.lower()]
+    if len(hits) != 1:
+        raise SystemExit("!! the packages table has %d budget columns (%r) -- "
+                         "refusing to read a budget cell" % (len(hits), head))
+    return hits[0]
+
+
+# The cell's vocabulary is the tool's.  An unknown word is REFUSED: a
+# measurement that cannot read the cell must not publish a verdict about it.
+BUDGET_SPENT = ("spent",)
+BUDGET_NOT_SPENT = ("not spent", "unused", "available", "not exhausted")
+
+
+def budget_verdict(cell_text):
+    """The verdict the tool's own budget cell carries."""
+    v = (cell_text or "").strip().lower()
+    if v in BUDGET_SPENT:
+        return True
+    if v in BUDGET_NOT_SPENT:
+        return False
+    raise SystemExit("!! the budget cell says %r, which is not a verdict this "
+                     "house knows -- refusing to publish one"
+                     % (cell_text or "").strip())
+
+
+def need_column(pk, label):
+    if label not in pk:
+        raise SystemExit("!! the packages table has no %r column (%r) -- "
+                         "refusing to measure it" % (label, sorted(pk.keys())))
+    return pk[label]
+
+
 def parse_report(md):
     txt = io.open(md, encoding="utf-8", errors="replace").read()
     pk = packages_table(txt) or {}
     out = {
-        "files": cell(txt, "Source files parsed"),
-        "functions_extracted": cell(txt, "Functions extracted"),
-        "cfg_functions": cell(txt, "CFG functions"),
-        "observed_functions": cell(txt, "Observed functions"),
-        "steps": cell(txt, "Interpreted steps"),
+        "files": need_cell(txt, "Source files parsed"),
+        "functions_extracted": need_cell(txt, "Functions extracted"),
+        "cfg_functions": need_cell(txt, "CFG functions"),
+        "observed_functions": need_cell(txt, "Observed functions"),
+        "steps": need_cell(txt, "Interpreted steps"),
     }
-    out["functions_entered"] = pk.get("Functions entered")
-    out["functions_skipped"] = pk.get("Functions skipped")
-    out["budget_spent"] = (pk.get("Its own budget") or "").strip() == "spent"
+    out["functions_entered"] = need_column(pk, "Functions entered")
+    out["functions_skipped"] = need_column(pk, "Functions skipped")
+    col = budget_column(list(pk.keys()))
+    out["budget_column"] = col
+    out["budget_cell"] = (pk.get(col) or "").strip()
+    out["budget_spent"] = budget_verdict(pk.get(col))
     return out
 
 
@@ -183,9 +284,15 @@ def parse_findings(jsonl):
 # --------------------------------------------------------------------------- #
 # the run
 # --------------------------------------------------------------------------- #
-def run_analyzer(pkg_copy, out_dir):
-    cmd = ["moonx", "%s@latest" % ANALYSER, "analyze", "--dir", ".", "--out",
-           out_dir] + ANALYSER_FLAGS
+def run_analyzer(pkg_copy, out_dir, version):
+    """The analyser, run at the EXACT version that was resolved.
+
+    The coordinate is pinned rather than `@latest`: the record names the
+    version that ran, and a pinned coordinate is the only way that name can
+    be true of the run that produced the numbers beside it.
+    """
+    cmd = ["moonx", "%s@%s" % (ANALYSER, version), "analyze", "--dir", ".",
+           "--out", out_dir] + ANALYSER_FLAGS
     print("   $ " + " ".join(cmd))
     p = subprocess.run(cmd, cwd=pkg_copy, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=3600)
@@ -198,6 +305,12 @@ def run_analyzer(pkg_copy, out_dir):
 def main():
     out_path = os.path.join(VERIFY, "ANALYSER_EVIDENCE.json")
     argv = sys.argv[1:]
+    if argv and argv[0] == "--resolve":
+        # The re-pin procedure's first step: what does the registry say NOW?
+        # The release path never reads the network -- a measurement whose
+        # version can move under it is a measurement that can lie.
+        print(resolve_latest(ANALYSER))
+        return
     if argv and argv[0] == "--out":
         out_path = argv[1]
 
@@ -221,7 +334,10 @@ def main():
         out = os.path.join(scratch, "reports")
         print()
         print("== the analyser ==")
-        stdout = run_analyzer(copy, out)
+        version = ANALYSER_VERSION
+        print("   the pinned version: %s@%s (the pin is in this script)"
+              % (ANALYSER, version))
+        stdout = run_analyzer(copy, out, version)
         mds = glob.glob(os.path.join(out, "*.md"))
         jsls = glob.glob(os.path.join(out, "*_findings.jsonl"))
         if not mds or not jsls:
@@ -237,6 +353,8 @@ def main():
                   "observed_functions", "functions_entered",
                   "functions_skipped", "steps"):
             print("   %-22s %s" % (k, rep.get(k)))
+        print("   %-22s %s" % ("budget column", rep.get("budget_column")))
+        print("   %-22s %s" % ("budget cell", rep.get("budget_cell")))
         print("   %-22s %s" % ("budget_spent", rep.get("budget_spent")))
         print("   findings             %d" % n)
         print("   BUDGET-EXCEEDED      %d" % len(sites))
@@ -245,7 +363,8 @@ def main():
 
         record = {
             "tool": ANALYSER,
-            "tool_version": tool_version(ANALYSER),
+            "tool_version": version,
+            "tool_coordinate": "%s@%s" % (ANALYSER, version),
             "scope": "package",
             "scope_name": name,
             "scope_dir": rel.replace(os.sep, "/"),
@@ -258,6 +377,8 @@ def main():
             "functions_skipped": int(rep["functions_skipped"]),
             "step_budget": int(ANALYSER_FLAGS[ANALYSER_FLAGS.index(
                 "--max-total-steps") + 1]),
+            "budget_column": rep["budget_column"],
+            "budget_cell": rep["budget_cell"],
             "budget_spent": bool(rep["budget_spent"]),
             "steps": int(rep["steps"]),
             "findings": n,

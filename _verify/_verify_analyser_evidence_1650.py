@@ -35,7 +35,12 @@ THE RULES
   R8  the `BUDGET-EXCEEDED` count is the number of sites;
   R9  the four round-91 fixture sites are absent;
   R10 the flags are the house's own flags, read from the measurement script so
-      the two cannot drift.
+      the two cannot drift;
+  R11 the budget CELL is the tool's own cell, stated verbatim, and the verdict
+      agrees with it -- the tool renamed that column between versions, and a
+      verdict read from a cell that is not there is a verdict nobody measured;
+  R12 the record names the COORDINATE it ran, the coordinate is the tool at
+      the version the record names, and it is the PIN the house holds.
 
 THE CONTROL ARM
 ===============
@@ -70,6 +75,7 @@ FIXTURE_SITES = ("did_bootstrap_t_stat", "make_iivm_data",
 
 FAILS = []
 N = 0
+_HOUSE = None
 
 
 def check(label, ok, detail=""):
@@ -107,11 +113,24 @@ def package_digest(d):
     return "sha256:" + h.hexdigest()
 
 
+def house_module():
+    """The house's own measurement script, loaded once.
+
+    The flag list AND the budget vocabulary live there, so the two cannot
+    drift: the record is judged with the same words the measurement wrote it
+    with.
+    """
+    global _HOUSE
+    if _HOUSE is None:
+        spec = importlib.util.spec_from_file_location("_measure_analyser", MEASURE)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _HOUSE = mod
+    return _HOUSE
+
+
 def house_flags():
-    spec = importlib.util.spec_from_file_location("_measure_analyser", MEASURE)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return list(mod.ANALYSER_FLAGS)
+    return list(house_module().ANALYSER_FLAGS)
 
 
 # --------------------------------------------------------------------------- #
@@ -168,6 +187,46 @@ def judge(rec, tree):
     if rec.get("flags") != tree["flags"]:
         bad.append(("flags", "the flags are %r, the house's are %r" %
                     (rec.get("flags"), tree["flags"])))
+    # R11: the budget cell is the TOOL'S cell, stated verbatim, and the
+    # verdict agrees with it.  The tool renamed that column between versions
+    # ("Its own budget" -> "Its own package step budget"), and a measurement
+    # that read a cell by its old name found nothing and published a verdict
+    # the tool's own report contradicts.
+    colv, cellv = rec.get("budget_column"), rec.get("budget_cell")
+    if not colv or not cellv:
+        bad.append(("budget_cell", "the record does not state the tool's own "
+                    "budget column and cell (%r / %r)" % (colv, cellv)))
+    else:
+        try:
+            want = bool(house_module().budget_verdict(cellv))
+        except SystemExit:
+            want = None
+        if want is None:
+            bad.append(("budget_cell", "the budget cell %r is not a verdict "
+                        "this house knows" % cellv))
+        elif bool(rec.get("budget_spent")) != want:
+            bad.append(("budget_cell", "the record says the budget was %s, the "
+                        "tool's own cell says %r"
+                        % ("spent" if rec.get("budget_spent") else "not spent",
+                           cellv)))
+    # R12: the record names the coordinate it ran, the coordinate is the tool
+    # at the version the record names, and it is the PIN the house holds --
+    # a version read from the registry AFTER the run can be a version that
+    # did not run, and a pin that moves under the house moves the evidence
+    # silently.
+    coord = rec.get("tool_coordinate")
+    house = house_module()
+    pinned = "%s@%s" % (house.ANALYSER, house.ANALYSER_VERSION)
+    if not coord:
+        bad.append(("tool_coordinate", "the record does not name the "
+                    "coordinate it ran"))
+    elif coord != "%s@%s" % (rec.get("tool"), rec.get("tool_version")):
+        bad.append(("tool_coordinate", "the record ran %r, but it names the "
+                    "tool %r at %r" % (coord, rec.get("tool"),
+                                       rec.get("tool_version"))))
+    elif coord != pinned:
+        bad.append(("tool_coordinate", "the record ran %r, the house's pin is "
+                    "%r" % (coord, pinned)))
     if not isinstance(rec.get("findings"), int) or rec.get("findings") <= 0:
         bad.append(("findings", "the findings count is not stated"))
     return bad
@@ -227,6 +286,8 @@ ARMS = [
          r.update(budget_exceeded=len(r.get("budget_exceeded_sites", [])) + 1))),
     ("flags", lambda r: r.update(flags=["--funnel"])),
     ("tool", lambda r: r.update(tool_version="")),
+    ("budget_cell", lambda r: r.update(budget_cell="not spent")),
+    ("tool_coordinate", lambda r: r.update(tool_coordinate="riantr/LunaFlow@0.0.0")),
 ]
 for field, mutate in ARMS:
     mutated = json.loads(json.dumps(rec))

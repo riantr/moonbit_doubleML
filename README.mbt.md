@@ -77,17 +77,17 @@ implementation.
 
 ## Scope
 
-What this package covers, and what a reader must not take it for. Every
-number this document states is measured and re-derived from the tree, and the
-section that owns each one is named below.
+What this package covers, and what a reader must not take it for. Each row
+names the section that holds its area -- and the numbers those sections
+state are measured and re-derived from the tree.
 
 | Area | Current scope |
 |---|---|
 | Estimator families | the table under **The 22 estimators** -- one `DoubleMLXxx::new(...).fit()` shape, with the differences named in **API reference** |
 | Backend coverage | the targets this package is tested on -- the Status table below names them, and **Verification** states what was run on them |
-| Upstream reference | the **installed** `doubleml` package and `rdrobust` -- **Validated against upstream** names what each gate compares against |
-| Runtime dependencies | nothing outside `moonbitlang/core`; the two entries `moon.mod` still declares are dead, and **Dependency rule** says which |
-| Not included | no production-load testing and no speed comparison against upstream; no JSON in the library; no dependency-vulnerability scan -- **Not covered, so not claimed** lists the tooling gaps |
+| Upstream reference | upstream's `doubleml-for-py`, and `rdrobust` for the RDD arm -- two different packages; **Validated against upstream** names what each gate compares against |
+| Runtime dependencies | nothing outside `moonbitlang/core`; **Dependency rule** names the dead entries `moon.mod` still declares |
+| Not included | no production-load testing and no speed comparison against upstream; no JSON in the library; no dependency-vulnerability scan -- the first two are closed by **Verification** and **Attribution**, and **Not covered, so not claimed** lists the tooling gaps |
 
 ## Installation
 
@@ -119,7 +119,7 @@ Then reference it from `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/moonbit_doubleML@0.164.71",
+  "riantr/moonbit_doubleML@0.164.72",
 }
 ```
 
@@ -141,6 +141,7 @@ estimated theta   = 1.092018247331361
 standard error    = 0.08875683254582736
 ...
 
+$ pip install doubleml numpy pandas statsmodels scikit-learn "rdrobust>=2,<3"
 $ python validate_irm_with_python.py
 ======================================================================
 PASS  |mb - handrolled_nrep5| (theta) = 8.868664e-02 < max(MODEL_TOL=0.1, 2.0*handrolled_n5_se) = 1.912555e-01
@@ -637,7 +638,7 @@ it is what makes the port *no worse* rather than better. Record:
 | Repository | `https://github.com/riantr/moonbit_doubleML` |
 | Author | `riantr` |
 | License | MIT (port of upstream `doubleml-for-py`, BSD-3-Clause) |
-| `moon.mod` version | **0.164.71** |
+| `moon.mod` version | **0.164.72** |
 | Toolchain | `moon 0.1.20261126` -- the version this release's tests, cross-checks and bit-exactness gate were run on, and the version every number in this table was re-verified on; a bare `moon` from `cli.moonbitlang.com` may be newer |
 | Source layout | flat, `moonbit_doubleML/` (the library) |
 | `.mbt` file count | **220** `.mbt` files (**65** production + **129** blackbox test + **26** whitebox test) |
@@ -729,7 +730,9 @@ crash-regression corpus, and its seed argument is **ignored** -- `fn main`
 takes no parameters -- so the fuzz check replays one fixed master seed
 (20260824) three times rather than sweeping seeds. Each invocation is a real
 property-based run -- 11 surfaces, 300 trials per surface -- so the check
-repeats that one run, and no CI workflow runs it either. And the two
+repeats that one run, and no CI workflow runs it either. The QA harness also
+registers a `load_stress` check -- a sustained repeat of one example, no
+concurrency, no load profile, no SLO -- in no CI workflow. And the two
 declared `moon.mod` dependencies -- `moonbit-community/sqlite3@0.2.5`
 and `moonbitlang/async@0.22.11` -- are dead: nothing imports them, and
 `dependencies` already WARNs about exactly that (`2 declared; non-conforming:
@@ -778,7 +781,7 @@ zero when all the variation is between leaves.
 ## Project layout
 
 ```
-moonbit_doubleML/        <- the library (moon.mod v0.164.71, 220 .mbt files)
+moonbit_doubleML/        <- the library (moon.mod v0.164.72, 220 .mbt files)
   moon.pkg              <- the package's imports and supported targets
   ...                    <- one file per estimator + DGPs + score / nuisance kernels
   vectorized.mbt         <- v0.81.0+ vectorised cross-fit helpers
@@ -913,11 +916,10 @@ Total tests: 1120, passed: 1120, failed: 0.
 
 ## Verification
 
-The commands below are what CI runs on every push, and what this release's
-numbers come from. The registry publishes this file alone, so the commands a
-reader can run are here rather than only in the repository. Run them from the
-repository root -- **Quick Start** names the repo-root paths and quotes the
-suite's own transcript.
+The commands below are a reader's run of the check, build and test; CI
+also runs the `pyexample_*` gates and the `moonbit`-block compile. Run
+these from the **repository root** -- **Quick Start** names the repo-root
+paths and the transcript; **Development status** repeats the total.
 
 ```console
 $ moon fmt --check
@@ -927,21 +929,19 @@ $ pip install doubleml numpy pandas statsmodels scikit-learn "rdrobust>=2,<3"
 $ python validate_irm_with_python.py
 ```
 
-The `pip install` line is CI's own, and it comes first for a reason: without
-the upstream wheel and the scientific stack a validator dies on
-`ModuleNotFoundError` before it compares anything. The block shows a single
-validator; CI runs the whole `validate_*_with_python.py` family.
+The `pip install` line is CI's own, set above the validator so the block
+runs whole: without the upstream wheel and the scientific stack the
+validator dies on `ModuleNotFoundError` first. The Quick Start carries it
+where the validator is met first, and a pass prints the total it quotes;
+CI runs the whole `validate_*` family, the block one of it.
 
-The suite runs on every backend the package declares; the per-target totals
-are in the Status table above. The Python cross-checks compare
-the port against a second implementation, and the upstream gates compare it
-against upstream's own classes -- **Validated against upstream** describes
-both families and what each one is measured against.
+CI runs the suite once per target; the per-target totals are in the Status
+table above. The cross-checks compare with a second implementation, the
+upstream gates with upstream's own classes (**Validated against upstream**).
 
-**What is not claimed.** This package has not been under production load, and
-no claim is made that it is faster than upstream's Python implementation:
-every comparison here is a numerical-agreement comparison, not a speed
-comparison.
+**What is not claimed.** This package has not been under production load;
+no speed claim is made over upstream's Python, and every comparison here
+is a numerical-agreement comparison, not a speed comparison.
 
 ## License
 
