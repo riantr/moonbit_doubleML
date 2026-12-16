@@ -76,15 +76,27 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Set up MoonBit
+      # The toolchain is PINNED, and the pin lives in ONE place -- the shared
+      # script -- because a fix made per-workflow is a fix that gets made
+      # per-workflow again.  Round 95's publish installed the toolchain by
+      # resolving it AT RUN TIME, `latest` had moved to moon 0.1.20261207 /
+      # core 1.0.0-rc2+ca74ebe6d, and 5 of the tree's 1120 tests failed on the
+      # wasm target: the release was tagged, pushed and never published.
+      - name: Set up MoonBit (pinned)
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          python3 .github/scripts/install_moonbit_pinned.py --install
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       - name: Update dependencies
         run: |
           moon version --all
           moon update
+
+      # AFTER `moon update`, so the assertion covers the toolchain that is in
+      # effect when the tests below run.  A pin that is installed and never
+      # checked is a pin that a typo in a URL can undo.
+      - name: Assert the pinned toolchain
+        run: python3 .github/scripts/install_moonbit_pinned.py --assert
 
       - name: Build
         run: moon build --target ${{ matrix.target }} --deny-warn
@@ -112,15 +124,20 @@ jobs:
       # `moon run --target native examples/main` and parse its stdout, so
       # this job needs the MoonBit toolchain even though it does not
       # otherwise build anything.
-      - name: Set up MoonBit
+      # The SAME pin as the job above, from the SAME shared script, so the two
+      # jobs cannot drift into disagreeing about the toolchain they measure on.
+      - name: Set up MoonBit (pinned)
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          python3 .github/scripts/install_moonbit_pinned.py --install
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       - name: Update dependencies
         run: |
           moon version --all
           moon update
+
+      - name: Assert the pinned toolchain
+        run: python3 .github/scripts/install_moonbit_pinned.py --assert
 
       # The published README is a document a reader COPIES from, so its own
       # code blocks have to compile.  Until round 43 nothing checked that:
@@ -433,9 +450,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Set up MoonBit
+      - name: Set up MoonBit (pinned)
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          python3 .github/scripts/install_moonbit_pinned.py --install
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       # Pinned to the same version publish.yml uses, so the spell-check verdict
@@ -470,6 +487,11 @@ jobs:
         run: |
           moon version --all
           moon update
+
+      # AFTER `moon update`, so the assertion covers the toolchain that is in
+      # effect when the checks below run.
+      - name: Assert the pinned toolchain
+        run: python3 .github/scripts/install_moonbit_pinned.py --assert
 
       # The harness must be able to fail before its verdict is worth anything,
       # so the self-test gates this job too.

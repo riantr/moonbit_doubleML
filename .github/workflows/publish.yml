@@ -78,9 +78,26 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Install MoonBit
+      # The toolchain is PINNED, and the pin lives in ONE place -- the shared
+      # script -- because a fix made per-workflow is a fix that gets made
+      # per-workflow again (the missing `pip install` was fixed in check.yml
+      # and then shipped a second time here).
+      #
+      # Round 95's publish installed the toolchain by resolving it AT RUN
+      # TIME.  `latest` had moved to moon 0.1.20261207 / core
+      # 1.0.0-rc2+ca74ebe6d, and on that build 5 of the tree's 1120 tests
+      # fail -- every one of them on the wasm target -- so the round-95 release
+      # was tagged, pushed and NEVER PUBLISHED.
+      #
+      # The pin is the certified toolchain: moon 0.1.20261126 (ccd306a) and
+      # core 1.0.0-rc1+3c0520448, which is the build every number in this
+      # release was measured on.  The vendor's installer takes the CORE
+      # version as its argument, and the `+` has to be URL-ENCODED as `%2B` --
+      # which is why round 89's "every VERSIONED path answers 403" was a
+      # measurement of the wrong version space.
+      - name: Install MoonBit (pinned)
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          python3 .github/scripts/install_moonbit_pinned.py --install
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
       - name: MoonBit version
@@ -90,6 +107,12 @@ jobs:
 
       - name: Update dependencies
         run: moon update
+
+      # AFTER `moon update`, and BEFORE the first check: the assertion covers
+      # the toolchain that is in effect when the tests below run.  A pin that
+      # is installed and never checked is a pin that a typo in a URL can undo.
+      - name: Assert the pinned toolchain
+        run: python3 .github/scripts/install_moonbit_pinned.py --assert
 
       # The nine `pyexample_*` checks in the fast QA scope import numpy,
       # pandas, scikit-learn and doubleml. This workflow had no dependency

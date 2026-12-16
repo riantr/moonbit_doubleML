@@ -29,13 +29,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Set up MoonBit
+      # The same pin as the release path, from the same shared script: one
+      # place, so the agent's environment cannot sit on a different toolchain
+      # than the one the release is certified on.
+      - name: Set up MoonBit (pinned)
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          python3 .github/scripts/install_moonbit_pinned.py --install
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       - name: Update MoonBit dependencies
         run: |
             moon version --all
             moon update
+
+      # AFTER `moon update`, so the assertion covers the toolchain that is in
+      # effect for the agent that runs next.
+      - name: Assert the pinned toolchain
+        run: python3 .github/scripts/install_moonbit_pinned.py --assert
             

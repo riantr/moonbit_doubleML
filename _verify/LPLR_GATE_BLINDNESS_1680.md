@@ -64,7 +64,7 @@ _1680 series. Measured on `b922349` plus the uncommitted LPLR gate work._
 
 `examples/lplr` is one of the twenty e2e-checked examples, and
 `validate_lplr_with_python.py` **is** wired into CI
-(`.github/workflows/check.yml:155` globs `validate_*_with_python.py`). So this
+(`.github/workflows/check.yml:172` globs `validate_*_with_python.py`). So this
 was not "a gate in no workflow" — it
 was a gate that ran and could not fail for the reason anyone would assume it
 existed to catch.

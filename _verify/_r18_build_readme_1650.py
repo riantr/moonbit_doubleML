@@ -4876,6 +4876,74 @@ __GAP_NOTE__
 >   it.  The promise is kept TWICE now, and every mechanism still GROWS the
 >   count: one check fewer per README copy is what a stronger document buys.
 >   The run ends at **18** failures.
+> * **Round 96.** The release path resolved its toolchain AT RUN TIME, the
+>   channel moved under it, and the publish that followed the tag failed on 5
+>   of the tree's 1120 tests -- so v0.164.72 was tagged, pushed and never
+>   published.  The pin that round 89 said did not exist does exist.
+>
+>   *THE PUBLISH FAILED, AND IT FAILED ON THE TESTS.*  v0.164.72's commit,
+>   its tag and both pushes are right; the registry's newest version is
+>   still 0.164.71.  The publish workflow stopped at `moon test --target
+>   wasm`: **1120** tests, **1115** passed, **5** failed -- and all five are
+>   expected-failure tests, in `rdd_cluster_test.mbt`, `quantile_test.mbt`
+>   and `expand_v121_test.mbt`.  The NATIVE target passed on the same build
+>   (**1017** passed, **0** failed, **103** unsupported), and `bash -e` stopped
+>   the loop at the first failing backend, so `wasm-gc` and `js` never ran.
+>
+>   *THE TOOLCHAIN MOVED UNDER THE RELEASE PATH.*  Every workflow installed
+>   `moon` by RESOLVING it at run time -- `curl -fsSL
+>   https://cli.moonbitlang.com/install/unix.sh | bash` -- and `latest` had
+>   moved to `moon 0.1.20261207` (454d7df) with core `1.0.0-rc2+ca74ebe6d`.
+>   The same tree, on the toolchain this release is certified on, passes on
+>   ALL FOUR backends: **1120** native, **1120** wasm, **1126** wasm-gc and
+>   **1120** js, **0** failed on each.
+>
+>   *AND THE HOUSE'S OWN LOCAL GATE COULD NOT HAVE SEEN IT.*  The local
+>   measurement the release path relies on is NATIVE, and on native those
+>   **103** expected-failure tests are UNSUPPORTED -- so the house's gate
+>   never ran the tests that broke the publish.  CI's wasm target was the
+>   first thing in the whole pipeline that saw them, and it saw them AFTER
+>   the tag was pushed.
+>
+>   *ROUND 89'S "THERE IS NO VERSION TO PIN THE WORKFLOWS TO" WAS MEASURED
+>   IN THE WRONG VERSION SPACE.*  The space that answers is the **CORE**
+>   version, and its `+` has to be URL-ENCODED as `%2B`.  Measured on
+>   2026-12-11: `binaries/1.0.0-rc1%2B3c0520448/moonbit-linux-x86_64.tar.gz`
+>   answers **200** (**103 051 227** bytes) and
+>   `cores/core-1.0.0-rc1%2B3c0520448.tar.gz` answers **200** (**2 954 196**
+>   bytes), while the `moon`-version space -- `0.1.20261126` and
+>   `0.1.20261207` -- answers **403**, and a literal `+` does not resolve
+>   either.  The archive the pin resolves to was opened and measured: its
+>   `bin/moon` and `bin/moonrun` carry `0.1.20261126`, `ccd306a` and
+>   `2026-11-26`, the core's own manifest carries `1.0.0-rc1+3c0520448`, and
+>   nothing in it carries the failing build's strings.  The claim above is
+>   left standing in the round that made it -- a snapshot is not rewritten --
+>   and the correction lives here.
+>
+>   *SO THE PIN IS ONE CONSTANT IN ONE FILE, AND IT IS CHECKED.*  The
+>   installer is `.github/scripts/install_moonbit_pinned.py`, and every
+>   workflow calls it, because a fix made per-workflow is a fix that gets
+>   made per-workflow again: the missing `pip install` was fixed in
+>   `check.yml` and then shipped a second time in `publish.yml`.  The pin is
+>   asserted AFTER `moon update` and BEFORE the first check, so it covers the
+>   toolchain that is in effect when the tests run, and the assertion has a
+>   control arm -- it must REJECT the failing build's own `moon version --all`
+>   output.  `_verify/_verify_pinned_toolchain_1650.py` holds all of that,
+>   including the rule that no tracked workflow may float the toolchain at
+>   all.
+>
+>   *AND THE CANARY THAT WAS SUPPOSED TO CATCH THE DRIFT COULD NOT.*  The
+>   nightly workflow ran `moon check` and nothing else, and the drift that
+>   broke the release was visible only in the TESTS -- so the canary was
+>   green, the release path was red, and the two disagreed.  The canary now
+>   runs the test suite on all four backends, the way `publish.yml` does, so
+>   a drift of this class is announced before it reaches a release.
+>
+>   *A check that grew.*  `_verify/_verify_path_promises_1650.py` published
+>   **538** and makes **540**: a path named in prose is a check, and this
+>   round's ledger names two more of them -- the installer and the verifier
+>   that holds the pin.  The test files the failing publish named are MoonBit
+>   naming conventions, which the check does not count.
 
 >
 >
@@ -7093,11 +7161,13 @@ PATCHES.append((OLD_48_F1_ATTRIBUTION_COMPARISON, NEW_48_F1_ATTRIBUTION_COMPARIS
 #
 # The reference's THIRD shape element -- a MINIMUM toolchain ("需要 MoonBit
 # 0.10.14 或更新版本") -- is deliberately NOT copied.  Nothing in this tree
-# establishes a floor: `moon.mod` declares no toolchain constraint, and the
-# workflows install the latest `moon` rather than pinning one.  The README
-# already says what IS true, in the Status table: the release is verified on a
-# named version, and a bare `moon` may be newer.  A floor nobody measured is
-# exactly the kind of claim this repository refuses to publish.
+# establishes a floor: `moon.mod` declares no toolchain constraint.  The
+# release path PINNED its toolchain in round 96, but a pin is not a floor
+# either: it names the version the release is certified on, and a user's
+# `moon` may be newer.  The README already says what IS true, in the Status
+# table: the release is verified on a named version, and a bare `moon` may be
+# newer.  A floor nobody measured is exactly the kind of claim this repository
+# refuses to publish.
 
 OLD_59_A_TITLE = ("# moonbit_doubleML - Double / Debiased Machine Learning in MoonBit\n"
                    "\n"

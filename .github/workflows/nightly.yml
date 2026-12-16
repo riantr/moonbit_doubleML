@@ -54,6 +54,26 @@ jobs:
             echo "::endgroup::"
           done
 
+      # A canary that only COMPILES cannot see a drift that lives in the
+      # TESTS.  Round 95's publish failed on exactly that: the tree's tests
+      # all pass on the certified toolchain and 5 of them fail on the channel
+      # build -- every one of them on the **wasm** target, where the
+      # expected-failure tests are actually RUN.  On the native target those
+      # tests are UNSUPPORTED, so the house's own local gate never saw them
+      # and the nightly, which ran only `moon check`, never saw them either.
+      #
+      # So the canary runs the tests on all four backends, the same way
+      # publish.yml does.  When the moving channel drifts, this goes RED --
+      # which is the canary's job, not a defect in it.
+      - name: Test package
+        run: |
+          set -o pipefail
+          for target in native wasm wasm-gc js; do
+            echo "::group::moon test --target $target"
+            moon test --target "$target" 2>&1 | tee -a "$RUNNER_TEMP/nightly-test.log"
+            echo "::endgroup::"
+          done
+
       # Nightly deprecates APIs ahead of stable, so warnings here are a
       # heads-up rather than a failure: `--deny-warn` is the stable
       # job's gate, not ours.
@@ -72,5 +92,21 @@ jobs:
                 || echo "| 0 | none |"
             else
               echo "No check output; the toolchain install or \`moon update\` failed."
+            fi
+            echo
+            echo "### \`moon test\` on the same toolchain"
+            echo
+            if [ -s "$RUNNER_TEMP/nightly-test.log" ]; then
+              grep 'Total tests' "$RUNNER_TEMP/nightly-test.log" \
+                | sed -E 's/^/    /' || true
+              echo
+              echo '| failed test | target |'
+              echo '| ----------- | ------ |'
+              grep -oE 'test [a-z0-9_]+\.mbt:[0-9]+ \("[a-z0-9_]+"\) failed' \
+                "$RUNNER_TEMP/nightly-test.log" | sort -u | sed -E 's/^/    | /' \
+                | sed -E 's/ \| ([a-z0-9_]+\.mbt:[0-9]+) \("[a-z0-9_]+"\) failed/ | `\1` |/' \
+                || true
+            else
+              echo "No test output; the toolchain install or \`moon update\` failed."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

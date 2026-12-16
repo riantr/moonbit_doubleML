@@ -9,6 +9,86 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.73] -- the release path resolved its toolchain at run time and the channel moved under the publish, and the nightly canary could only see what compiles: v0.164.72 was tagged, pushed and never published
+
+`moon.mod` moves 0.164.72 -> 0.164.73.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- re-measured on the PINNED toolchain, on all four backends.
+
+This release closed **2** findings.  Both are defects in the RELEASE PATH
+rather than in the library: the publish of v0.164.72 failed on 5 of the tree's
+1120 tests because every workflow resolved its toolchain at run time and the
+channel had moved under it; and the nightly canary that existed to see that
+drift ran only `moon check`, so a drift that lives in the tests was invisible
+to it.
+
+### Fixed -- the release path resolved its toolchain at run time: the channel moved, and five wasm tests failed the publish
+
+v0.164.72's commit, its tag and both pushes are right.  The publish workflow
+the tag started stopped at `moon test --target wasm`: **1120** tests, **1115**
+passed, **5** failed -- every one of them an expected-failure test, in
+`rdd_cluster_test.mbt`, `quantile_test.mbt` and `expand_v121_test.mbt`.  The
+native target PASSED on the same build (**1017** passed, **0** failed, **103**
+unsupported), and `bash -e` stopped the loop at the first failing backend, so
+`wasm-gc` and `js` never ran.  The registry's newest version is still 0.164.71.
+
+Every workflow installed `moon` by resolving it at RUN TIME -- `curl -fsSL
+https://cli.moonbitlang.com/install/unix.sh | bash` -- and `latest` had moved
+to `moon 0.1.20261207` (454d7df) with core `1.0.0-rc2+ca74ebe6d`.  The same
+tree, on the toolchain this release is certified on (`moon 0.1.20261126`,
+`ccd306a`, core `1.0.0-rc1+3c0520448`), passes on ALL FOUR backends: **1120**
+native, **1120** wasm, **1126** wasm-gc and **1120** js, **0** failed on each.
+
+The house's own local gate could not have seen it: the local measurement the
+release path relies on is NATIVE, and on native those **103** expected-failure
+tests are UNSUPPORTED.  CI's wasm target was the first thing in the pipeline
+that saw them -- and it saw them AFTER the tag was pushed.
+
+Round 89 had concluded that no pin was possible ("every VERSIONED path answers
+403, so there is no version to pin the workflows to").  That conclusion was
+measured in the WRONG VERSION SPACE.  The space that answers is the **CORE**
+version, and its `+` has to be URL-ENCODED as `%2B`.  Measured on 2026-12-11:
+`binaries/1.0.0-rc1%2B3c0520448/moonbit-linux-x86_64.tar.gz` answers **200**
+(**103 051 227** bytes) and `cores/core-1.0.0-rc1%2B3c0520448.tar.gz` answers
+**200** (**2 954 196** bytes), while the `moon`-version space answers **403**.
+The archive the pin resolves to was opened and measured: its `bin/moon` and
+`bin/moonrun` carry `0.1.20261126`, `ccd306a` and `2026-11-26`, the core's own
+manifest carries `1.0.0-rc1+3c0520448`, and nothing in it carries the failing
+build's strings.
+
+So the pin is ONE constant in ONE file --
+`.github/scripts/install_moonbit_pinned.py` -- and every workflow calls it.
+The pin is asserted AFTER `moon update` and BEFORE the first check, and the
+assertion has a control arm: it must REJECT the failing build's own `moon
+version --all` output.  `_verify/_verify_pinned_toolchain_1650.py` holds all
+of that, including the rule that no tracked workflow may float the toolchain
+at all.
+
+*AND A CHECK THAT GREW WITH IT.*  `_verify/_verify_path_promises_1650.py`
+makes **540** checks now (it published **538**): the ledger names two
+more paths -- the shared installer and the verifier that holds the
+pin.
+
+### Fixed -- the nightly canary ran only moon check, so a drift that lives in the tests was invisible to it
+
+`nightly.yml` installed the nightly toolchain and ran `moon check` on four
+backends, and nothing else.  The drift that broke the v0.164.72 publish is
+visible only in the TESTS: the tree's expected-failure tests pass on the
+certified toolchain and 5 of them fail on the channel build, on the wasm
+target.  So the canary was green, the release path was red, and the two
+disagreed.
+
+The canary now runs `moon test` on all four backends, the way `publish.yml`
+does, so a drift of this class is announced before it reaches a release.
+
+### Verified ---
+
+- local gate: 68 steps, 0 failed
+- tracked verifier suite: 101 passed / 0 failed / 0 unknown
+- the tracked contract in a FRESH CLONE: **0** of **101** fail
+- `typos` v1.19.0: exit 0 over the committed tree
+- test counts: 1120 / 1126 / 1120 / 1120 (native / wasm-gc / wasm / js)
+
 ## [0.164.72] -- The runnable commands now stand where a reader meets them, the sections that point at numbers were made to agree with the sections that own them, the house's analyser measurement read the tool's report by a name the tool had renamed, and the round-48 dry-run's published failure count did not track the README this release strengthened
 
 `moon.mod` moves 0.164.71 -> 0.164.72.  No estimator behaviour changed, and the

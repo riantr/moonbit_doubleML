@@ -282,10 +282,11 @@ CONTENT = [
     ("examples/fuzz/main.mbt", 412, 459, "chacha8_rng(seed)"),
     ("examples/fuzz/main.mbt", 478, 478, "se < 1.0e10"),
     # The pin is the LINE that runs the validators, and the workflow grows
-    # above it from time to time: it was 114, then 125, and it is 155 now --
-    # round 43 added a CI step above it and round 86 added the generator-sync
-    # job, which carries the README-compile step with it.
-    ("check.yml", 155, 155, "validate_*_with_python.py"),
+    # above it from time to time: it was 114, then 125, then 155, and it is
+    # 172 now -- round 43 added a CI step above it, round 86 added the
+    # generator-sync job, which carries the README-compile step with it, and
+    # round 96 put the pinned-toolchain setup and its assertion above it.
+    ("check.yml", 172, 172, "validate_*_with_python.py"),
 ]
 for path, a, b, tok in CONTENT:
     real = resolve(path)
