@@ -9,6 +9,73 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.74] -- the QA pass ran the analyser at the registry's latest (0.1.50) on the same package and it reports 3542 findings against the pinned 3530, with a tenth family and less coverage at the same step budget: the pin moved and the new record is adjudicated a false positive
+
+`moon.mod` moves 0.164.73 -> 0.164.74.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- re-measured on the PINNED toolchain, on all four backends.
+
+This release closed **2** findings.  Both come from the QA pass with
+`moonx riantr/LunaFlow@latest` (resolved **0.1.50**) on the package: the
+house's analyser record was pinned to 0.1.44 when the registry's latest moved
+to 0.1.50, and the tool's new findings set adds a tenth family whose single
+record is a false positive.
+
+### Fixed -- the analyser pin moved to 0.1.50: the same package reports 3542 findings, a tenth family, and less coverage at the same step budget
+
+The QA pass ran `moonx riantr/LunaFlow@latest` on the package, and the
+registry's latest resolved to **0.1.50**.  The tree delta is ZERO: the package
+digest is **sha256:893237df** -- the digest round 95's record carries -- and
+no `.mbt` file changed since that release.  A pinned re-measurement of
+**0.1.44** on the same tree reproduces the committed record BYTE FOR BYTE
+(**3530** findings, **19** `BUDGET-EXCEEDED` sites, **274** functions entered,
+**1137** skipped, **100295** steps), so every number that moved moved because
+the TOOL moved.
+
+At **0.1.50** the findings file holds **3542** records and a tenth family,
+`UNREACHABLE` (**1**): `RANGE-VIOLATION` **1446** (was 1442), `TAINT-ALLOC`
+**954** (was 918), `INDEX-OOB` **666** (was 711), `TAINT-INDEX` **257** (was
+239), `INTEGER-OVERFLOW` **164** (unchanged), `BUDGET-EXCEEDED` **29** (was
+19), `UNSUPPORTED` **18** (was 21), `DIVISION-BY-ZERO` **4** (was 14),
+`TAINT-INDEX-RANGE` **3** (was 2).  Coverage moved the WRONG way: with the
+same **100000** step budget the interpreter enters **228** functions (was
+**274**), skips **1183** (was **1137**) and spends **100570** steps (was
+**100295**); the functions whose own step budget ran out number **29** (was
+**19**) -- and the budget is spent in FILE ORDER, so the family shifts are
+confounded with which functions were reached.
+
+The pin in `_verify/_measure_analyser_package_1650.py` moves 0.1.44 -> 0.1.50
+and `_verify/ANALYSER_EVIDENCE.json` is regenerated from the same package
+with the same flags; `_verify/_verify_analyser_evidence_1650.py` still
+publishes **12** checks, every one of them proved to BITE.
+
+### Fixed -- the one new record is an UNREACHABLE on a synthesised singleton input, adjudicated a false positive, not dropped
+
+The new record is `UNREACHABLE` at `expand_v097_test.mbt:148` in `v097_xa`,
+`info` / `certain`: "else-branch is unreachable for the abstract input set",
+with the evidence `(a == 0)`.  The test's own DGP builds a basis with **2**
+columns, so the augmented design has `p1 = 3`, and the caller's loop
+`for a = 0; a < p1` reaches `a = 1` and `a = 2` -- the `else` branch
+`basis.get(i, a - 1)` EXECUTES, and the test asserts on its result.  The
+"abstract input set" is the synthesised singleton `{0}`, and the verdict
+`certain` is not warranted by it.  The tool's own summary also says
+`unreachable: 0` while its family table says `UNREACHABLE total=1`.  The
+finding is a FALSE POSITIVE on the reachable inputs, and the test is correct
+-- so it is adjudicated, not edited away.
+
+*THE COUNT THAT MOVED.*  `_verify/_verify_path_promises_1650.py` makes
+**541** checks now (it published **540**): a path named in prose is a check,
+and this release's ledger names one more citation -- the test site the new
+`UNREACHABLE` record is on.
+
+### Verified ---
+
+- local gate: 68 steps, 0 failed
+- tracked verifier suite: 101 passed / 0 failed / 0 unknown
+- the tracked contract in a FRESH CLONE: **0** of **101** fail
+- `typos` v1.19.0: exit 0 over the committed tree
+- test counts: 1120 / 1126 / 1120 / 1120 (native / wasm-gc / wasm / js)
+
 ## [0.164.73] -- the release path resolved its toolchain at run time and the channel moved under the publish, and the nightly canary could only see what compiles: v0.164.72 was tagged, pushed and never published
 
 `moon.mod` moves 0.164.72 -> 0.164.73.  No estimator behaviour changed, and the

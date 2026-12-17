@@ -26,7 +26,7 @@
 > `README.mbt.md`, which is the document the registry actually serves.
 >
 > *The round numbers below are not contiguous.*  The corrections start
-> at round 21 and run to round 96, and 11 of the numbers in between
+> at round 21 and run to round 97, and 11 of the numbers in between
 > (rounds 60-69, round 87) are not used.
 >
 > * **Round 21.** The propensity-margin paragraph further down quotes a
@@ -4619,6 +4619,69 @@
 >   round's ledger names two more of them -- the installer and the verifier
 >   that holds the pin.  The test files the failing publish named are MoonBit
 >   naming conventions, which the check does not count.
+> * **Round 97.** QA with `moonx riantr/LunaFlow@latest` -- resolved to
+>   **0.1.50** -- on the package: the tool moved under the house again, and
+>   the same package bytes report **3542** findings against the pinned
+>   **3530** at **0.1.44**.  The tree delta is ZERO and the tool delta is
+>   NOT.
+>
+>   *THE TREE DELTA IS ZERO.*  The package digest is **sha256:893237df** --
+>   the digest round 95's record carries -- and no `.mbt` file changed since
+>   that release.  A pinned re-measurement of **0.1.44** on this tree
+>   reproduces the committed record BYTE FOR BYTE: **3530** findings,
+>   **19** `BUDGET-EXCEEDED` sites, **274** functions entered, **1137**
+>   skipped and **100295** steps.  Every number that moved below moved
+>   because the TOOL moved.
+>
+>   *THE TOOL DELTA: A TENTH FAMILY, AND LESS COVERAGE AT THE SAME BUDGET.*
+>   At **0.1.50** the findings file holds **3542** records and ten families:
+>   `RANGE-VIOLATION` **1446** (was 1442), `TAINT-ALLOC` **954** (was 918),
+>   `INDEX-OOB` **666** (was 711), `TAINT-INDEX` **257** (was 239),
+>   `INTEGER-OVERFLOW` **164** (unchanged), `BUDGET-EXCEEDED` **29** (was
+>   19), `UNSUPPORTED` **18** (was 21), `DIVISION-BY-ZERO` **4** (was 14),
+>   `TAINT-INDEX-RANGE` **3** (was 2) and `UNREACHABLE` **1** (was absent).
+>   With the SAME **100000** step budget the interpreter now enters **228**
+>   functions (was **274**), skips **1183** (was **1137**) and spends
+>   **100570** steps (was **100295**); the functions whose own step budget
+>   ran out number **29** (was **19**).  The budget cell is still the tool's
+>   own `spent`, under the same column name ("Its own package step budget").
+>   The budget is spent in FILE ORDER, so the family shifts are CONFOUNDED
+>   with which functions were reached -- they are not a statement about the
+>   library.
+>
+>   *THE ONE NEW FAMILY IS ADJUDICATED, NOT DROPPED.*  `UNREACHABLE`, one
+>   record, `info` / `certain`: `expand_v097_test.mbt:148` in `v097_xa`,
+>   "else-branch is unreachable for the abstract input set", evidence
+>   `(a == 0)`.  It is a FALSE POSITIVE on the reachable inputs: the test's
+>   own DGP builds a basis with **2** columns, the augmented design has
+>   `p1 = 3`, and the caller's loop `for a = 0; a < p1` reaches `a = 1` and
+>   `a = 2` -- the `else` branch `basis.get(i, a - 1)` EXECUTES, and the
+>   test asserts on its result.  The "abstract input set" is the
+>   synthesised singleton `{0}`, and `certain` is not warranted by it.
+>   The tool's own summary also says `unreachable: 0` while its family
+>   table says `UNREACHABLE total=1`.
+>
+>   *THE REPORT DOES NOT NAME ITS OWN VERSION, AND `--version` SCANS.*
+>   Neither the report nor its summary carries a tool-version string, so
+>   the coordinate in the record is the pin the house ran, not a cell the
+>   tool wrote.  The report's reproduction block prints `LunaFlow analyze`
+>   with `--funnel` only -- the flags that ran (`--max-cfg-functions`,
+>   `--max-cfg`, `--max-total-steps`) are absent.  And
+>   `moonx riantr/LunaFlow@0.1.50 --version` is not a flag the tool knows:
+>   it silently analyses the CURRENT DIRECTORY (in an empty directory it
+>   wrote its default report and exited 0) and on a large tree it traps
+>   with `RuntimeError: unreachable`.
+>
+>   *THE PIN MOVED, AND THE RECORD IS REGENERATED.*
+>   `_verify/_measure_analyser_package_1650.py` pins **0.1.50**, and
+>   `_verify/ANALYSER_EVIDENCE.json` is measured from the same package with
+>   the same flags.  `_verify/_verify_analyser_evidence_1650.py` still
+>   publishes **12** checks, every one of them proved to BITE.
+>
+>   *A check that grew.*  `_verify/_verify_path_promises_1650.py` published
+>   **540** and makes **541**: a path named in prose is a check, and this
+>   round's ledger names one more citation -- the test site the new
+>   `UNREACHABLE` record is on.
 
 >
 >

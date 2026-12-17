@@ -38,9 +38,11 @@ that moves under the house would move the evidence silently.  The TOOL
 VERSION is pinned for the same reason, and it is pinned HERE, in the tracked
 script: a version resolved at run time is a version that can move between the
 run and the record -- and between the record and the release that publishes
-it.  The registry's `latest` moved TWICE while this release was being
-written (0.1.42 -> 0.1.43 -> 0.1.44), so a run that resolved `latest` would
-have named a version the release could not have published.
+it.  The registry's `latest` moved TWICE while the release that introduced
+this pin was being written (0.1.42 -> 0.1.43 -> 0.1.44), so a run that
+resolved `latest` would have named a version the release could not have
+published.  At round 97 the pin moved to **0.1.50**, measured on the same
+package: the tree delta is zero and the tool delta is 3530 -> 3542 findings.
 
 TO MOVE THE PIN: run this script with `--resolve` to read the registry's
 latest, measure that version against the pinned one on the same clone (the
@@ -86,7 +88,12 @@ ANALYSER_FLAGS = ["--funnel", "--max-cfg-functions", "3000", "--max-cfg", "12",
 # release resolved it, and it is named here so the evidence cannot move under
 # the house: the run, the record and the release that publishes the record
 # all name this version, and they cannot disagree.
-ANALYSER_VERSION = "0.1.44"
+#
+# Round 97 moved it from 0.1.44 to 0.1.50: the registry's `latest` at
+# 2026-12-17T14:25Z.  The SAME package (the digest did not move) reports 3542
+# findings at 0.1.50 against 3530 at 0.1.44, and 0.1.44 re-measured on this
+# tree reproduces round 95's record byte for byte -- so the delta is the tool.
+ANALYSER_VERSION = "0.1.50"
 
 
 # --------------------------------------------------------------------------- #
