@@ -1,8 +1,8 @@
 import {
   "riantr/moonbit_doubleML",
-  "moonbitlang/async/http",
-  "moonbitlang/async/io",
-  "moonbitlang/async/socket",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/socket",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }

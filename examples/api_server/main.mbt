@@ -1,5 +1,5 @@
 // api_server: minimal HTTP service wrapping moonbit_doubleML estimators,
-// built directly on `moonbitlang/async`. No third-party HTTP framework —
+// built directly on `moonbitlang/core/async`. No third-party HTTP framework —
 // routing, JSON body parsing, and response serialisation are all
 // hand-rolled below.
 //
@@ -560,7 +560,7 @@ fn empty_body_json() -> Json {
 /// Caps the body size at 16 MiB to keep the server robust against
 /// pathological clients.
 async fn read_body_json(
-  body : &@io.Reader,
+  body : &@io.BinaryReader,
   method_ : Method,
 ) -> Json raise Error {
   if method_ == Get {
@@ -573,7 +573,7 @@ async fn read_body_json(
   // translate any unhandled Error into a 500.
   let mut done = false
   while !done {
-    let chunk = body.read_some()
+    let chunk = body.read()
     match chunk {
       Some(bytes) =>
         if buf.length() + bytes.length() >= cap {
@@ -600,8 +600,7 @@ async fn read_body_json(
 
 ///|
 pub async fn dispatch(
-  req : @http.Request,
-  body : &@io.Reader,
+  req : @http.RequestHeader,
   conn : @http.ServerConnection,
 ) -> Unit {
   let method_ : Method = match req.meth {
@@ -617,7 +616,7 @@ pub async fn dispatch(
     write_text(conn, 200, "OK", "text/plain; charset=utf-8", "pong")
     return
   }
-  let json_body = read_body_json(body, method_) catch {
+  let json_body = read_body_json(conn, method_) catch {
     ApiError::Message(msg) => {
       write_400(conn, msg)
       return
@@ -685,7 +684,7 @@ async fn main {
   // ApiError into a 400; only low-level connection teardown reaches here, and
   // that must not take the listener down.
   server.run_forever(
-    (request, body, conn) => dispatch(request, body, conn),
+    (request, conn) => dispatch(request, conn),
     allow_failure=true,
   )
 }

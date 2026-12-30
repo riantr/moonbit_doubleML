@@ -35,15 +35,12 @@ machine.
 
 ## Toolchain requirements
 
-- `moon` **0.1.20261126 or newer**. The published package declares
-  `moonbitlang/async@0.22.11`, and that version's published source imports
-  `moonbitlang/core/async` — a core subpackage that older cores do not
-  carry; on `moon 0.1.20261023` a consumer's build cannot be solved at all
-  ("Cannot find import `moonbitlang/core/async` in
-  `moonbitlang/async@0.22.11`"). The package's trait derivations also use
-  the `#derive(...)` attribute syntax, which the compiler accepted from
-  `moon 0.1.20261117`. CI installs the `latest` channel build, and the
-  numbers below were measured on `moon 0.1.20261126`.
+- A toolchain whose stdlib core carries `moonbitlang/core/async` —
+  measured working on `moon 0.1.20261218` (`moonc 1.0.0-rc3+59b6157b9`).
+  The HTTP service builds on `moonbitlang/core/async`, which ships in the
+  stdlib core (`moonbitlang/core@0.1.20261223+59b6157b9`); an older
+  toolchain cannot resolve that import at all. CI installs the `latest`
+  channel build.
 - Any backend in `native / wasm / wasm-gc / js` — all 4 supported.
 - For the Python cross-check scripts: Python 3.10+ (CI runs them
   on 3.12), and the `doubleml`, `numpy`, `pandas`, `statsmodels`

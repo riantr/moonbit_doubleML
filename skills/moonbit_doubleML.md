@@ -38,10 +38,10 @@ surface and anti-patterns).
   **no `.mbt` in the library imports it** (0 references), so it is a dead
   entry, not a runtime dependency.
 - For official packages, pin to the latest published version on the
-  registry (e.g. `moonbitlang/async@0.22.11`) and upgrade when
+  registry (e.g. `moonbitlang/core@0.1.20261223+59b6157b9`) and upgrade when
   bumping is intentional.
 - Notable consequence: HTTP-service code (e.g.
-  `examples/api_server/`) builds directly on `moonbitlang/async`'s
+  `examples/api_server/`) builds directly on `moonbitlang/core/async`'s
   raw `Server` / `ServerConnection` API rather than adopting a
   third-party web framework (no `bobzhang/crescent`,
   `moonbit-community/rabbita`, etc.).

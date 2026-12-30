@@ -91,14 +91,12 @@ state are measured and re-derived from the tree.
 
 ## Installation
 
-**Requires `moon 0.1.20261126` or newer.** Two things set that floor: the
-package declares `moonbitlang/async@0.22.11`, whose published source
-imports `moonbitlang/core/async` -- a subpackage older cores do not carry,
-so on an older `moon` the build fails with "Cannot find import
-`moonbitlang/core/async` in `moonbitlang/async@0.22.11`" -- and the
-package's trait derivations use the `#derive(...)` attribute syntax, which
-the compiler accepted from `moon 0.1.20261126`. This release's tests,
-cross-checks and bit-exactness gate were run on that toolchain.
+**Requires a toolchain whose stdlib core carries `moonbitlang/core/async`.**
+The HTTP service builds on `moonbitlang/core/async`, which ships in the
+stdlib core (`moonbitlang/core@0.1.20261223+59b6157b9`), so an older toolchain
+cannot resolve that import at all. Measured working on `moon 0.1.20261218`
+(`moonc 1.0.0-rc3+59b6157b9`); this change's builds and smoke test ran on
+that toolchain.
 
 **CI installs the `latest` channel build.** The floor above is the version
 this release was VERIFIED on, not the version the gate RUNS on: a newer
@@ -538,7 +536,7 @@ The same `api_server.wasm` also runs under `moonrun <path-to-the-wasm>`.
 The listen port is hard-coded to `4000` in `main.mbt`, so the service
 ignores any argument it is given (see `examples/api_server/README.md`
 for the full PowerShell smoke recipe).
-The service is built directly on `moonbitlang/async@0.22.11` --
+The service is built directly on `moonbitlang/core/async` --
 no third-party HTTP framework is pulled in.
 
 ## Common pitfalls and best practices
@@ -648,7 +646,7 @@ it is what makes the port *no worse* rather than better. Record:
 | Tests (wasm-gc) | **1126 / 1126** (lib + 6 doc tutorials) |
 | Sandwich-variance coverage | **15 / 22** expose the scalar `sandwich_se` / `cluster_sandwich_se` / `bias_corrected_coef`; **4** more (`DoubleMLAPOS`, `DoubleMLDIDCS`, `DoubleMLDIDMulti`, `DoubleMLQTE`) expose per-cell variants `sandwich_se_at` / `..._at_idx`; **3** expose none of that API (`DoubleMLBLP`, `DoubleMLPolicyTree`, `DoubleMLRDD`) -- but `DoubleMLRDD` (v0.96.0) and `DoubleMLBLP` (v0.97.0) do expose a heteroskedasticity-robust `hac_se` under their own name; `DoubleMLPolicyTree` exposes no robust SE at all. Introduced v0.79.0 (on `DoubleMLIRM` and `DoubleMLPLR`), extended to **19 / 22** by v0.100.0 |
 | Python cross-checks | **24 / 24 PASS** (`validate_*_with_python.py`); 25 of the 25 bit-exact items are IEEE-754 identical to CPython, and the 6 / 6 RNG keys are byte-identical |
-| HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/async`, no third-party framework |
+| HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/core/async`, no third-party framework |
 
 ### Validated against upstream, not only against ourselves
 
@@ -732,18 +730,13 @@ takes no parameters -- so the fuzz check replays one fixed master seed
 property-based run -- 11 surfaces, 300 trials per surface -- so the check
 repeats that one run, and no CI workflow runs it either. The QA harness also
 registers a `load_stress` check -- a sustained repeat of one example, no
-concurrency, no load profile, no SLO -- in no CI workflow. And the two
-declared `moon.mod` dependencies -- `moonbit-community/sqlite3@0.2.5`
-and `moonbitlang/async@0.22.11` -- are dead: nothing imports them, and
-`dependencies` already WARNs about exactly that (`2 declared; non-conforming:
-['moonbit-community/sqlite3@0.2.5']; declared but unreferenced by library code:
-['moonbit-community/sqlite3@0.2.5', 'moonbitlang/async@0.22.11']`) rather than
-passing quietly. Removing them is an open call, not an oversight. Dead is not
-the same as harmless, though: the published source of
-`moonbitlang/async@0.22.11` imports `moonbitlang/core/async`, a core
-subpackage that older cores do not carry, so the dead pin is what sets the
-**toolchain floor** -- see **Installation**. The `sqlite3` pin is not what
-forces it: its published source imports no `moonbitlang/core/async`.
+concurrency, no load profile, no SLO -- in no CI workflow. And the one declared `moon.mod` dependency --
+`moonbit-community/sqlite3@0.2.5` -- is dead: nothing imports it, and
+`dependencies` already WARNs about exactly that (`1 declared; non-conforming:
+['moonbit-community/sqlite3@0.2.5']`) rather than passing quietly. Removing
+it is an open call, not an oversight. The async dependency needs no pin any
+more: the service builds on `moonbitlang/core/async`, which the stdlib core
+carries -- see **Installation**.
 
 ### Honest policy trees (v0.98.0)
 
@@ -804,7 +797,7 @@ examples/                <- 21 driver binaries (all listed in moon.work)
   plpr/, lplr/, apos/,   <- single-estimator focused demos
   cvar/, fuzz/
   consumer_demo/         <- library-user pattern (`examples/consumer_demo`)
-  api_server/            <- HTTP service built on `moonbitlang/async`
+  api_server/            <- HTTP service built on `moonbitlang/core/async`
 
 moon.work                <- 23-member workspace aggregator (the library, doc/, 21 examples)
 AGENTS.md                <- agent guide for coding agents (MoonBit convention)
@@ -815,23 +808,24 @@ skills/moonbit_doubleML.md  <- agent skill: API surface + anti-patterns
 
 - Only official `moonbitlang/*` packages.
 - Non-official packages may only be `riantr/*` (this repo).
-- Pin to the latest published version (e.g. `moonbitlang/async@0.22.11`).
+- Pin to the latest published version (e.g. `moonbitlang/core@0.1.20261223+59b6157b9`).
 - Consequence: `examples/api_server/` builds directly on
-  `moonbitlang/async`'s raw `Server` API. No third-party HTTP
+  `moonbitlang/core/async`'s raw `Server` API. No third-party HTTP
   framework is allowed.
 
 **Current state: the rule is not met, by one line.** `moonbit_doubleML/moon.mod`
-declares two packages, and **neither is imported by any `.mbt` in the library**
-(measured: 0 references each):
+declares one package, and **it is not imported by any `.mbt` in the library**
+(measured: 0 references):
 
 | declared | imported by the library? | note |
 |---|---|---|
-| `moonbitlang/async@0.22.11` | no | referenced by nothing in the library: `examples/api_server/` imports the same package at the same pin (`moonbitlang/async@0.22.11`), but no `.mbt` under `moonbit_doubleML/` imports it |
 | `moonbit-community/sqlite3@0.2.5` | no | **not `moonbitlang/*`** -- added in v0.85.0 for `DoubleMLPolicyTree` memoisation, which now uses an in-memory `FitCache` |
 
 So the library has no runtime third-party dependency today, while `moon.mod`
-carries two dead entries -- one of which does not satisfy the rule above.
-Deleting both lines is the change that would make this section true.
+carries one dead entry that does not satisfy the rule above. Deleting that
+line is the change that would make this section true. The HTTP service's
+async dependency needs no pin: `moonbitlang/core/async` ships in the stdlib
+core.
 
 ## Attribution
 
@@ -849,6 +843,9 @@ PLPR has no upstream gate. The last candidate
 for a port-only estimator, `DoubleMLDIDCrossSection`, is upstream's
 `DoubleMLDIDCS` under a different name. One estimator does have **no
 1:1 upstream class**: `DoubleMLDIDCS`, this port's variant of
+upstream's multi-period `DoubleMLDIDMulti` -- see the estimator table
+and `_verify/UPSTREAM_PROVENANCE.md`.
+
 upstream's multi-period `DoubleMLDIDMulti` -- see the estimator table
 and `_verify/UPSTREAM_PROVENANCE.md`.
 

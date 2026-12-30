@@ -82,20 +82,21 @@ You can browse and install extra skills here:
   **no `.mbt` in the library imports it** (0 references), so it is a dead
   entry, not a runtime dependency.
 - For official packages, pin to the latest published version on the
-  registry (e.g. `moonbitlang/async@0.22.11`) and upgrade when bumping is
-  intentional.
+  registry (e.g. `moonbitlang/core@0.1.20261223+59b6157b9`) and upgrade when
+  bumping is intentional.
 
 ## HTTP service (examples/api_server)
 
 - `examples/api_server/` is a hand-rolled HTTP service on top of
-  `moonbitlang/async@0.22.11`. It deliberately avoids any third-party
-  web framework (see commit `2ae0127` for the rationale).
+  `moonbitlang/core/async` (the stdlib core's async, pinned via
+  `moonbitlang/core@0.1.20261223+59b6157b9`). It deliberately avoids any
+  third-party web framework (see commit `2ae0127` for the rationale).
 - All routing, JSON parsing, and response shaping lives in
   `examples/api_server/main.mbt`. The moonbit_doubleML library is
   consumed via `@moonbit_doubleML.Matrix::from_array` /
   `DoubleMLData::new` / `DoubleMLPLR::new(...).fit()` — the same
   public API any other consumer would call.
-- The package ships **no** test file: `moonbitlang/async`'s
+- The package ships **no** test file: `moonbitlang/core/async`'s
   `@http.get/post` helpers raise `ReaderClosed` when reading the
   response body on Windows, which blocks an `assert_eq`-style
   integration test inside the test driver. Endpoint correctness is

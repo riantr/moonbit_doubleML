@@ -3,8 +3,8 @@
 Minimal HTTP service wrapping
 [`riantr/moonbit_doubleML`](https://mooncakes.io/riantr/moonbit_doubleML).
 Built directly on
-[`moonbitlang/async`](https://mooncakes.io/moonbitlang/async) — no
-third-party web framework is pulled in. Per the repo-wide dependency
+[`moonbitlang/core/async`](https://mooncakes.io/docs/moonbitlang/core@0.1.20261223+59b6157b9/async)
+— no third-party web framework is pulled in. Per the repo-wide dependency
 rule (see `skills/moonbit_doubleML.md`), only official
 `moonbitlang/*` packages are allowed; this example follows that
 constraint.
