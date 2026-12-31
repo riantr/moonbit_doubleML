@@ -110,8 +110,22 @@ CLONING it with git -- the registry's remote is
 the registry at all, and `moon add` fails before it resolves anything. The
 MoonBit toolchain bundles no git of its own.
 
+**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.**
+Measured 2026-12-31: `moonx` fetches `<pkg>.wasm.sha256` off the registry
+before it resolves anything, and that file is not on the registry for ANY
+package right now -- `moonx moonbitlang/async@0.22.11` (a moonbitlang package)
+fails identically, so this is registry-side, not this package's. `moon add`
+is unaffected: it pulls SOURCE, not prebuilds:
+
 ```bash
 moon add riantr/moonbit_doubleML
+```
+
+Pin a version while the registry is missing prebuilds -- and always, for a
+reproducible consumer:
+
+```bash
+moon add riantr/moonbit_doubleML@0.164.80
 ```
 
 Then reference it from `moon.mod`:
@@ -119,7 +133,7 @@ Then reference it from `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/moonbit_doubleML@0.164.79",
+  "riantr/moonbit_doubleML@0.164.80",
 }
 ```
 
@@ -132,7 +146,7 @@ repo-root paths and fail from inside `moonbit_doubleML/`.
 
 ```console
 $ moon test --target native --deny-warn
-Total tests: 1120, passed: 1120, failed: 0.
+Total tests: 1121, passed: 1121, failed: 0.
 
 $ moon run examples/main
 === MoonBit DML PLR (partialling out) ===
@@ -148,10 +162,10 @@ PASS  |mb - handrolled_nrep5| (theta) = 8.868664e-02 < max(MODEL_TOL=0.1, 2.0*ha
 ```
 
 `--target native` is spelled out because the package's `preferred_target` is
-`wasm-gc`, where the suite is **1126** -- 1120 plus 6 doc tutorials; the
+`wasm-gc`, where the suite is **1127** -- 1121 plus 6 doc tutorials; the
 per-target numbers are in the Status table. A bare `moon test` runs the suite
 on only one of the four declared backends -- on `moon 0.1.20261126` it reports
-`Total tests: 0` for `wasm` and `native`, runs the suite on `wasm-gc` (1126
+`Total tests: 0` for `wasm` and `native`, runs the suite on `wasm-gc` (1127
 tests), and never reports `js` -- so the per-target counts here come from
 explicit `--target` runs.
 
@@ -620,9 +634,9 @@ it is what makes the port *no worse* rather than better. Record:
    not a guarantee.
 2. **Don't assume every `adjust_ps` call forwards `cv`.** The `adjust_ps`
    call sites that do not forward `cv` are **eight**, in seven files:
-   `apo.mbt:321`, `cvar.mbt:737`, `cvar.mbt:1006`, `did.mbt:630`,
+   `apo.mbt:330`, `cvar.mbt:745`, `cvar.mbt:1014`, `did.mbt:630`,
    `did_cross_section.mbt:617`, `did_cs_binary.mbt:375`, `quantile.mbt:217`
-   and `ssm.mbt:673`. The only two that do are IRM's and IIVM's -- `cv=` is
+   and `ssm.mbt:682`. The only two that do are IRM's and IIVM's -- `cv=` is
    passed at `irm.mbt:431` and `iivm.mbt:527`.
 3. **`DoubleMLRDD`'s shipped default arm is still the one absence.** `coef()` / `se()` are
    homoskedastic and **uncorrected**, so they are a *different estimator* from
@@ -642,14 +656,14 @@ it is what makes the port *no worse* rather than better. Record:
 | Repository | `https://github.com/riantr/moonbit_doubleML` |
 | Author | `riantr` |
 | License | MIT (port of upstream `doubleml-for-py`, BSD-3-Clause) |
-| `moon.mod` version | **0.164.79** |
+| `moon.mod` version | **0.164.80** |
 | Toolchain | `moon 0.1.20261126` -- the version this release's tests, cross-checks and bit-exactness gate were run on, and the version every number in this table was re-verified on; a bare `moon` from `cli.moonbitlang.com` may be newer |
 | Source layout | flat, `moonbit_doubleML/` (the library) |
 | `.mbt` file count | **220** `.mbt` files (**65** production + **129** blackbox test + **26** whitebox test) |
 | Estimators | **22** `DoubleML*` estimator structs (PLR / IRM / PLIV / IIVM / DID family / SSM / APO(S) / PQ / QTE / LPQ / LPLR / CVAR / RDD / BLP / PLPR / PolicyTree) |
 | Backends | `native`, `wasm`, `wasm-gc`, `js` -- all pass `moon test --target <backend> --deny-warn` |
-| Tests (native / wasm / js) | **1120 / 1120 / 1120** |
-| Tests (wasm-gc) | **1126 / 1126** (lib + 6 doc tutorials) |
+| Tests (native / wasm / js) | **1121 / 1121 / 1121** |
+| Tests (wasm-gc) | **1127 / 1127** (lib + 6 doc tutorials) |
 | Sandwich-variance coverage | **15 / 22** expose the scalar `sandwich_se` / `cluster_sandwich_se` / `bias_corrected_coef`; **4** more (`DoubleMLAPOS`, `DoubleMLDIDCS`, `DoubleMLDIDMulti`, `DoubleMLQTE`) expose per-cell variants `sandwich_se_at` / `..._at_idx`; **3** expose none of that API (`DoubleMLBLP`, `DoubleMLPolicyTree`, `DoubleMLRDD`) -- but `DoubleMLRDD` (v0.96.0) and `DoubleMLBLP` (v0.97.0) do expose a heteroskedasticity-robust `hac_se` under their own name; `DoubleMLPolicyTree` exposes no robust SE at all. Introduced v0.79.0 (on `DoubleMLIRM` and `DoubleMLPLR`), extended to **19 / 22** by v0.100.0 |
 | Python cross-checks | **24 / 24 PASS** (`validate_*_with_python.py`); 25 of the 25 bit-exact items are IEEE-754 identical to CPython, and the 6 / 6 RNG keys are byte-identical |
 | HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/async`, no third-party framework |
@@ -785,7 +799,7 @@ zero when all the variation is between leaves.
 ## Project layout
 
 ```
-moonbit_doubleML/        <- the library (moon.mod v0.164.79, 220 .mbt files)
+moonbit_doubleML/        <- the library (moon.mod v0.164.80, 220 .mbt files)
   moon.pkg              <- the package's imports and supported targets
   ...                    <- one file per estimator + DGPs + score / nuisance kernels
   vectorized.mbt         <- v0.81.0+ vectorised cross-fit helpers
@@ -915,7 +929,7 @@ commands are in the repository; the ones a reader can run are in
 
 ```console
 $ moon test --target native --deny-warn
-Total tests: 1120, passed: 1120, failed: 0.
+Total tests: 1121, passed: 1121, failed: 0.
 ```
 
 ## Verification

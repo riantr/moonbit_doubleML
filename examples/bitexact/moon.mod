@@ -3,7 +3,7 @@ name = "local/moonbit_doubleML-examples-bitexact"
 version = "0.1.0"
 
 import {
-  "riantr/moonbit_doubleML@0.164.79",
+  "riantr/moonbit_doubleML@0.164.80",
 }
 
 readme = "../../README.mbt.md"

@@ -5175,8 +5175,22 @@ CLONING it with git -- the registry's remote is
 the registry at all, and `moon add` fails before it resolves anything. The
 MoonBit toolchain bundles no git of its own.
 
+**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.**
+Measured 2026-12-31: `moonx` fetches `<pkg>.wasm.sha256` off the registry
+before it resolves anything, and that file is not on the registry for ANY
+package right now -- `moonx moonbitlang/async@0.22.11` (a moonbitlang package)
+fails identically, so this is registry-side, not this package's. `moon add`
+is unaffected: it pulls SOURCE, not prebuilds:
+
 ```bash
 moon add riantr/moonbit_doubleML
+```
+
+Pin a version while the registry is missing prebuilds -- and always, for a
+reproducible consumer:
+
+```bash
+moon add riantr/moonbit_doubleML@__VERSION__
 ```
 
 Then reference it from `moon.mod`:
@@ -5188,7 +5202,7 @@ import {
 }
 ```
 
-""").replace("__TOOLCHAIN__", TOOLCHAIN).replace("__ASYNC_PIN__", ASYNC)
+""").replace("__TOOLCHAIN__", TOOLCHAIN).replace("__ASYNC_PIN__", ASYNC).replace("__VERSION__", V)
 
 # --------------------------------------------------------------------------- #
 # ROUND 95: THE SCOPE TABLE

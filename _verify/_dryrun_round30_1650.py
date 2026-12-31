@@ -406,7 +406,7 @@ MECHANISMS = [
     ("a pointer names a line past the end of its file",
      lambda: patch(
          README,
-         "`cvar.mbt:1006`",
+         "`cvar.mbt:1014`",
          "`cvar.mbt:999999`")),
 
     # -- 7. a pointer names a file that is not in the tree -------------------
@@ -432,7 +432,7 @@ MECHANISMS = [
                     "}\n"),
               patch(
                   README,
-                  "`ssm.mbt:673`",
+                  "`ssm.mbt:682`",
                   "`ghost_not_tracked.mbt:1`"))),
 
     # -- 9. the SET SIZE moves: LAST on purpose -----------------------------

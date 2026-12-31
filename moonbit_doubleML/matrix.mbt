@@ -74,6 +74,35 @@ pub fn Matrix::from_array(
 }
 
 ///|
+/// Create a matrix from an ARRAY OF COLUMNS: `cols[j]` is column `j`,
+/// row-major inside each column. `nrows` is taken from the first
+/// column; every column must have that same length. This is the
+/// shape a `DataFrame`-minded caller already has (one array per
+/// variable, causalnex-style), so it needs no flattening and no
+/// `nrows * ncols` arithmetic before the call. Panics if the columns
+/// disagree on length, if `cols` is empty, or if any column is empty.
+/// Aborts if any dimension would be negative.
+pub fn Matrix::from_columns(cols : Array[Array[Double]]) -> Matrix {
+  try {
+    require(cols.length() > 0)
+    let nrows = cols[0].length()
+    require(nrows > 0)
+    let ncols = cols.length()
+    let data = Array::make(nrows * ncols, 0.0)
+    for j = 0; j < ncols; j = j + 1 {
+      require(cols[j].length() == nrows)
+      for i = 0; i < nrows; i = i + 1 {
+        data[i * ncols + j] = cols[j][i]
+      }
+    }
+    { nrows, ncols, data, }
+  } catch {
+    PreconditionError::Violated(loc) =>
+      abort("precondition failed at " + loc.to_string())
+  }
+}
+
+///|
 /// Create an `n x n` identity matrix.
 pub fn Matrix::identity(n : Int32) -> Matrix {
   let m = Matrix::zeros(n, n)

@@ -6,6 +6,18 @@ test "matrix_from_array_zero" {
 }
 
 ///|
+test "matrix_from_columns" {
+  // [[1, 2], [3, 4]] handed over as COLUMNS: col0 = [1, 3], col1 = [2, 4]
+  let m = Matrix::from_columns([[1.0, 3.0], [2.0, 4.0]])
+  inspect(m.rows(), content="2")
+  inspect(m.cols(), content="2")
+  inspect(m.get(0, 0), content="1")
+  inspect(m.get(1, 0), content="3")
+  inspect(m.get(0, 1), content="2")
+  inspect(m.get(1, 1), content="4")
+}
+
+///|
 test "matrix_identity" {
   let i = Matrix::identity(3)
   inspect(i.get(0, 0), content="1")

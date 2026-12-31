@@ -170,7 +170,11 @@ test "lplr_confint_identity" {
   let data = build_lzz2020_dgp(120, 0.5, 42)
   let fitted = DoubleMLLPLR::new(data, n_folds=2).fit()
   let (lo, hi) = fitted.confint()
-  let z = 1.959963984540054
+  // v0.164.80+: confint computes its z from the level via `norm_ppf`, so
+  // the reference here is the same function, not the 16-digit constant
+  // it used to be -- the contract is "the standard normal quantile at
+  // the requested level", and `norm_ppf` is that quantile.
+  let z = norm_ppf(0.975)
   let half_width = (hi - lo) / 2.0
   // ONE tolerance, derived once, used for BOTH halves of the identity.
   //
@@ -226,3 +230,4 @@ test "panic_lplr_bad_score" {
   let data = build_lzz2020_dgp(60, 0.5, 1)
   let _ = DoubleMLLPLR::new(data, score="nope")
 }
+///|`n/// v0.164.80+: `confint(level = 0.99)` is WIDER than the default 95% and`n/// centred on the same estimate -- the level is a parameter now, and a`n/// 90% / 99% interval can be requested.`ntest "lplr_confint_level_wider" {`n  let data = build_lzz2020_dgp(500, 0.5, 3141)`n  let fitted = DoubleMLLPLR::new(data, n_folds=2, n_folds_inner=2).fit()`n  let (lo95, hi95) = fitted.confint()`n  let (lo99, hi99) = fitted.confint(level=0.99)`n  inspect((hi99 - lo99) > (hi95 - lo95), content="true")`n  inspect(lo99 < lo95 && hi99 > hi95, content="true")`n}`n

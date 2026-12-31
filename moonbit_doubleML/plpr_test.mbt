@@ -74,7 +74,10 @@ test "plpr_all_approaches_recover_theta" {
     // CI identity: symmetric interval at exactly z=1.95996... times
     // the reported se.
     let (lo, hi) = fitted.confint()
-    let z = 1.959963984540054
+    // v0.164.80+: the reference z is `norm_ppf(0.975)` -- confint derives
+    // its z from the level now, and the contract is the standard normal
+    // quantile, not the hardcoded constant.
+    let z = norm_ppf(0.975)
     inspect((hi - lo - 2.0 * z * se).abs() < 1.0e-9, content="true")
     inspect(((hi + lo) / 2.0 - th).abs() < 1.0e-12, content="true")
   }

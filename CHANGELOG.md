@@ -9,6 +9,43 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.80] -- feedback release: the moonx 404 is documented, `Matrix::from_columns` lands, and six estimators' `confint` takes a level
+
+`moon.mod` moves 0.164.79 -> 0.164.80. Test counts move to
+**1121 / 1127 / 1121 / 1121** (native / wasm-gc / wasm / js) -- two tests
+added (`matrix_from_columns`, `lplr_confint_level_wider`).
+
+From decodeImg's field feedback on the three MoonBit causal
+libraries (dowhy / doubleML / causalnex), the doubleML half:
+
+1. **`moonx <pkg>@latest` currently 404s -- documented.** `moonx`
+   fetches `<pkg>.wasm.sha256` off the registry before resolving
+   anything, and that file is not on the registry for ANY package
+   right now -- `moonx moonbitlang/async@0.22.11` (a moonbitlang
+   package) fails identically, so this is registry-side. `moon add`
+   pulls SOURCE and works. The Installation section now says so and
+   shows the pinned form (`moon add riantr/moonbit_doubleML@<version>`).
+
+2. **`Matrix::from_columns(cols)`** -- the column-major constructor a
+   `DataFrame`-minded caller already has; no flattening, no
+   `nrows * ncols` arithmetic. Panics on ragged columns.
+
+3. **`confint(level)` for the six that hardcoded 1.96**: LPLR, PLPR,
+   RDD, SSM, APO, CVAR now take `level~ : Double = 0.95` like PLR /
+   IRM / DID / PLIV / LPQ already did. The z comes from `norm_ppf`
+   now; three tests that asserted the 16-digit hardcoded constant
+   compare against `norm_ppf(0.975)` instead -- the contract is the
+   standard normal quantile at the requested level, not a literal.
+
+4. **PLR's `se()` doc comment** now says a linear learner amplifies
+   the cross-fitted se (~3x on the feedback's fixture) while the point
+   estimate is unchanged -- DML's known behaviour, not instability.
+
+Two dry-run anchors moved with the edited files (round 30's cvar /
+ssm pointers, derived line numbers). Verified on this tree: readme
+sync byte-identical, README snippets 10/10, skill claims 58/58,
+dry-run teeth 15/15.
+
 ## [0.164.79] -- patch: the LunaPack step names the exe exactly (api_server.exe); the glob also matched api_server.mi, an intermediate, and packed that instead
 
 `moon.mod` moves 0.164.78 -> 0.164.79. No `.mbt` file changed; test counts are

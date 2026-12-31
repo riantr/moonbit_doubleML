@@ -164,7 +164,10 @@ test "cvar_accessors_match" {
   // tolerance for double-precision rounding in the
   // `(hi - lo) - 2 * 1.96 * se` subtraction).
   let half_width = (hi - lo) / 2.0
-  let expected_half = 1.96 * fitted.se()
+  // v0.164.80+: confint derives its z from the level via `norm_ppf`,
+  // so the reference is `norm_ppf(0.975)`, not the 2-digit 1.96 it
+  // used to be compared against.
+  let expected_half = norm_ppf(0.975) * fitted.se()
   inspect((half_width - expected_half).abs() < 1.0e-10, content="true")
   // Closer sanity: the bracket `[lo, hi]` brackets 1.74
   // (the true CVaR) for the canonical DGP.

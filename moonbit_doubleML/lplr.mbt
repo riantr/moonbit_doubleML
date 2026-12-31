@@ -549,10 +549,19 @@ pub fn DoubleMLLPLR::se(self : DoubleMLLPLR) -> Double {
 }
 
 ///|
-pub fn DoubleMLLPLR::confint(self : DoubleMLLPLR) -> (Double, Double) {
+/// Wald confidence interval at `level` (default 0.95):
+/// `[coef - z*se, coef + z*se]` with
+/// `z = norm_ppf(1 - (1 - level)/2)`. v0.164.80+: the level is a
+/// parameter -- before, the 95% quantile was hardcoded and a 90% or
+/// 99% interval could not be requested.
+pub fn DoubleMLLPLR::confint(
+  self : DoubleMLLPLR,
+  level~ : Double = 0.95,
+) -> (Double, Double) {
   try {
     require(self.fitted)
-    let z = 1.959963984540054
+    require(level > 0.0 && level < 1.0)
+    let z = norm_ppf(1.0 - (1.0 - level) / 2.0)
     (self.coef_ - z * self.se_, self.coef_ + z * self.se_)
   } catch {
     PreconditionError::Violated(loc) =>

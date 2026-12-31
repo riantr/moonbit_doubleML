@@ -305,11 +305,20 @@ pub fn DoubleMLSSM::se(self : DoubleMLSSM) -> Double {
 }
 
 ///|
-pub fn DoubleMLSSM::confint(self : DoubleMLSSM) -> (Double, Double) {
+/// Wald confidence interval at `level` (default 0.95):
+/// `[coef - z*se, coef + z*se]` with
+/// `z = norm_ppf(1 - (1 - level)/2)`. v0.164.80+: the level is a
+/// parameter -- before, 1.96 was hardcoded.
+pub fn DoubleMLSSM::confint(
+  self : DoubleMLSSM,
+  level~ : Double = 0.95,
+) -> (Double, Double) {
   try {
     require(self.fitted)
-    let lo = self.coef - 1.96 * self.se
-    let hi = self.coef + 1.96 * self.se
+    require(level > 0.0 && level < 1.0)
+    let z = norm_ppf(1.0 - (1.0 - level) / 2.0)
+    let lo = self.coef - z * self.se
+    let hi = self.coef + z * self.se
     (lo, hi)
   } catch {
     PreconditionError::Violated(loc) =>

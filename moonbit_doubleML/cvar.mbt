@@ -300,11 +300,19 @@ pub fn DoubleMLCVAR::se(self : DoubleMLCVAR) -> Double {
 }
 
 ///|
-/// 95% Wald confidence interval `(coef - 1.96 * se, coef + 1.96 * se)`.
-pub fn DoubleMLCVAR::confint(self : DoubleMLCVAR) -> (Double, Double) {
+/// Wald confidence interval at `level` (default 0.95):
+/// `(coef - z*se, coef + z*se)` with
+/// `z = norm_ppf(1 - (1 - level)/2)`. v0.164.80+: the level is a
+/// parameter -- before, the 95% interval was hardcoded.
+pub fn DoubleMLCVAR::confint(
+  self : DoubleMLCVAR,
+  level~ : Double = 0.95,
+) -> (Double, Double) {
   try {
     require(self.fitted)
-    (self.coef - 1.96 * self.se, self.coef + 1.96 * self.se)
+    require(level > 0.0 && level < 1.0)
+    let z = norm_ppf(1.0 - (1.0 - level) / 2.0)
+    (self.coef - z * self.se, self.coef + z * self.se)
   } catch {
     PreconditionError::Violated(loc) =>
       abort("precondition failed at " + loc.to_string())
