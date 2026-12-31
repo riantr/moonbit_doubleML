@@ -146,7 +146,7 @@ repo-root paths and fail from inside `moonbit_doubleML/`.
 
 ```console
 $ moon test --target native --deny-warn
-Total tests: 1121, passed: 1121, failed: 0.
+Total tests: 1122, passed: 1122, failed: 0.
 
 $ moon run examples/main
 === MoonBit DML PLR (partialling out) ===
@@ -162,10 +162,10 @@ PASS  |mb - handrolled_nrep5| (theta) = 8.868664e-02 < max(MODEL_TOL=0.1, 2.0*ha
 ```
 
 `--target native` is spelled out because the package's `preferred_target` is
-`wasm-gc`, where the suite is **1127** -- 1121 plus 6 doc tutorials; the
+`wasm-gc`, where the suite is **1128** -- 1122 plus 6 doc tutorials; the
 per-target numbers are in the Status table. A bare `moon test` runs the suite
 on only one of the four declared backends -- on `moon 0.1.20261126` it reports
-`Total tests: 0` for `wasm` and `native`, runs the suite on `wasm-gc` (1127
+`Total tests: 0` for `wasm` and `native`, runs the suite on `wasm-gc` (1128
 tests), and never reports `js` -- so the per-target counts here come from
 explicit `--target` runs.
 
@@ -662,8 +662,8 @@ it is what makes the port *no worse* rather than better. Record:
 | `.mbt` file count | **220** `.mbt` files (**65** production + **129** blackbox test + **26** whitebox test) |
 | Estimators | **22** `DoubleML*` estimator structs (PLR / IRM / PLIV / IIVM / DID family / SSM / APO(S) / PQ / QTE / LPQ / LPLR / CVAR / RDD / BLP / PLPR / PolicyTree) |
 | Backends | `native`, `wasm`, `wasm-gc`, `js` -- all pass `moon test --target <backend> --deny-warn` |
-| Tests (native / wasm / js) | **1121 / 1121 / 1121** |
-| Tests (wasm-gc) | **1127 / 1127** (lib + 6 doc tutorials) |
+| Tests (native / wasm / js) | **1122 / 1122 / 1122** |
+| Tests (wasm-gc) | **1128 / 1128** (lib + 6 doc tutorials) |
 | Sandwich-variance coverage | **15 / 22** expose the scalar `sandwich_se` / `cluster_sandwich_se` / `bias_corrected_coef`; **4** more (`DoubleMLAPOS`, `DoubleMLDIDCS`, `DoubleMLDIDMulti`, `DoubleMLQTE`) expose per-cell variants `sandwich_se_at` / `..._at_idx`; **3** expose none of that API (`DoubleMLBLP`, `DoubleMLPolicyTree`, `DoubleMLRDD`) -- but `DoubleMLRDD` (v0.96.0) and `DoubleMLBLP` (v0.97.0) do expose a heteroskedasticity-robust `hac_se` under their own name; `DoubleMLPolicyTree` exposes no robust SE at all. Introduced v0.79.0 (on `DoubleMLIRM` and `DoubleMLPLR`), extended to **19 / 22** by v0.100.0 |
 | Python cross-checks | **24 / 24 PASS** (`validate_*_with_python.py`); 25 of the 25 bit-exact items are IEEE-754 identical to CPython, and the 6 / 6 RNG keys are byte-identical |
 | HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/async`, no third-party framework |
@@ -929,7 +929,7 @@ commands are in the repository; the ones a reader can run are in
 
 ```console
 $ moon test --target native --deny-warn
-Total tests: 1121, passed: 1121, failed: 0.
+Total tests: 1122, passed: 1122, failed: 0.
 ```
 
 ## Verification

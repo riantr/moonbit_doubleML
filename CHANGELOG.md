@@ -12,7 +12,7 @@ release is the canonical version.
 ## [0.164.80] -- feedback release: the moonx 404 is documented, `Matrix::from_columns` lands, and six estimators' `confint` takes a level
 
 `moon.mod` moves 0.164.79 -> 0.164.80. Test counts move to
-**1121 / 1127 / 1121 / 1121** (native / wasm-gc / wasm / js) -- two tests
+**1122 / 1128 / 1122 / 1122** (native / wasm-gc / wasm / js) -- two tests
 added (`matrix_from_columns`, `lplr_confint_level_wider`).
 
 From decodeImg's field feedback on the three MoonBit causal
