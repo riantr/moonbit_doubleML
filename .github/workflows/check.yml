@@ -78,8 +78,9 @@ jobs:
 
       # The toolchain is PINNED, and the pin lives in ONE place -- the shared
       # script -- because a fix made per-workflow is a fix that gets made
-      # per-workflow again.  Round 95's publish installed the toolchain by
-      # resolving it AT RUN TIME, `latest` had moved to moon 0.1.20261207 /
+      # per-workflow again.  The pin is moon 0.1.20261218 (6ec65ea, 2026-12-18)
+      # / core 1.0.0-rc3+59b6157b9.  Round 95's publish installed the toolchain
+      # by resolving it AT RUN TIME, `latest` had moved to moon 0.1.20261207 /
       # core 1.0.0-rc2+ca74ebe6d, and 5 of the tree's 1120 tests failed on the
       # wasm target: the release was tagged, pushed and never published.
       - name: Set up MoonBit (pinned)

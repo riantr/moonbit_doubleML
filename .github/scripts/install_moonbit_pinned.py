@@ -23,18 +23,30 @@ the wrong version space:
   * the `+` in the core version must be URL-ENCODED as `%2B`.  With a literal
     `+` the path does not resolve; with `%2B` it answers 200.
 
-Measured on 2026-12-11:
+Measured on 2026-12-11 (the round-96 pin):
 
     binaries/1.0.0-rc1%2B3c0520448/moonbit-linux-x86_64.tar.gz   200  103051227
     cores/core-1.0.0-rc1%2B3c0520448.tar.gz                      200    2954196
     binaries/0.1.20261126/moonbit-linux-x86_64.tar.gz           403
     cores/core-0.1.20261126.tar.gz                              403
 
-And the archive the pin resolves to was opened and measured: `bin/moon` and
-`bin/moonrun` carry `0.1.20261126`, `ccd306a` and `2026-11-26`, the core's own
-`moon.mod` carries `1.0.0-rc1+3c0520448`, and NOTHING in the archive carries
-the failing build's strings.  This is the toolchain every number in this
-release was measured on.
+The round-96 archive was opened and measured: `bin/moon` and `bin/moonrun`
+carried `0.1.20261126`, `ccd306a` and `2026-11-26`, the core's own `moon.mod`
+carried `1.0.0-rc1+3c0520448`, and NOTHING in it carried the failing build's
+strings.
+
+THE PIN MOVED, 2026-12-31
+=========================
+The certified toolchain is now moon 0.1.20261218 (6ec65ea, 2026-12-18) /
+core 1.0.0-rc3+59b6157b9 (`moonc` reports its own build date, 2026-12-22).
+Measured on 2026-12-31:
+
+    binaries/1.0.0-rc3%2B59b6157b9/moonbit-linux-x86_64.tar.gz  200  104375418
+    cores/core-1.0.0-rc3%2B59b6157b9.tar.gz                     200    3469808
+
+The Linux archive itself was not opened on the developer machine (Windows);
+`--assert` checks the installed toolchain from `moon version --all` in CI,
+which is where the pin is enforced.
 
 THE PIN LIVES HERE, IN ONE PLACE
 ================================
@@ -81,12 +93,12 @@ import urllib.request
 # ---------------------------------------------------------------------------
 
 # The CORE version is the version space the vendor's server answers in.
-PINNED_CORE_VERSION = "1.0.0-rc1+3c0520448"
+PINNED_CORE_VERSION = "1.0.0-rc3+59b6157b9"
 
 # What `moon version --all` must print for that core.
-PINNED_MOON_VERSION = "0.1.20261126"
-PINNED_MOON_COMMIT = "ccd306a"
-PINNED_BUILD_DATE = "2026-11-26"
+PINNED_MOON_VERSION = "0.1.20261218"
+PINNED_MOON_COMMIT = "6ec65ea"
+PINNED_BUILD_DATE = "2026-12-18"
 
 # The build the publish actually failed on.  If any of these strings shows up
 # in the installed toolchain, the pin did not hold.

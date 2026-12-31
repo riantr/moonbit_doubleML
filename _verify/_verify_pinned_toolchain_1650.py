@@ -27,12 +27,17 @@ version, and its `+` has to be URL-ENCODED as `%2B`.  Measured on 2026-12-11::
 
 So the pin exists, and this repository now uses it.
 
+RE-PINNED, 2026-12-31: the certified toolchain moved to moon 0.1.20261218
+(6ec65ea, 2026-12-18) / core 1.0.0-rc3+59b6157b9 (moonc 2026-12-22).  The
+URLs the new pin resolves to answer 200.  The rc1 table above is the round-96
+record and is not rewritten.
+
 THE CHECKS
 ==========
 P1  the shared installer is TRACKED -- a pin in an untracked file is a pin no
     clone has.
-P2  the pin in that file IS the certified toolchain: moon 0.1.20261126
-    (ccd306a, 2026-11-26) and core 1.0.0-rc1+3c0520448.
+P2  the pin in that file IS the certified toolchain: moon 0.1.20261218
+    (6ec65ea, 2026-12-18) and core 1.0.0-rc3+59b6157b9.
 P3  the URLs the pin resolves to are URL-ENCODED (`%2B`), because a literal
     `+` does not resolve.
 P4  THE ASSERTION BITES.  The failing build's own `moon version --all` output
@@ -68,10 +73,10 @@ os.chdir(ROOT)
 INSTALLER_REL = ".github/scripts/install_moonbit_pinned.py"
 WORKFLOWS_REL = ".github/workflows"
 
-CERTIFIED_MOON_VERSION = "0.1.20261126"
-CERTIFIED_MOON_COMMIT = "ccd306a"
-CERTIFIED_BUILD_DATE = "2026-11-26"
-CERTIFIED_CORE_VERSION = "1.0.0-rc1+3c0520448"
+CERTIFIED_MOON_VERSION = "0.1.20261218"
+CERTIFIED_MOON_COMMIT = "6ec65ea"
+CERTIFIED_BUILD_DATE = "2026-12-18"
+CERTIFIED_CORE_VERSION = "1.0.0-rc3+59b6157b9"
 
 # The build the publish failed on.
 FAILED_MOON_VERSION = "0.1.20261207"
@@ -87,9 +92,9 @@ FAILED_VERSION_OUTPUT = (
 
 # `moon version --all` as the certified build prints it.
 CERTIFIED_VERSION_OUTPUT = (
-    "moon 0.1.20261126 (ccd306a 2026-11-26) /home/runner/.moon/bin/moon\n"
-    "moonc v1.0.0-rc1+3c0520448 (2026-11-26) /home/runner/.moon/bin/moonc\n"
-    "moonrun 0.1.20261126 (ccd306a 2026-11-26) /home/runner/.moon/bin/moonrun\n"
+    "moon 0.1.20261218 (6ec65ea 2026-12-18) /home/runner/.moon/bin/moon\n"
+    "moonc v1.0.0-rc3+59b6157b9 (2026-12-22) /home/runner/.moon/bin/moonc\n"
+    "moonrun 0.1.20261218 (6ec65ea 2026-12-18) /home/runner/.moon/bin/moonrun\n"
 )
 
 failures = []
