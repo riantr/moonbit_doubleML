@@ -91,18 +91,21 @@ state are measured and re-derived from the tree.
 
 ## Installation
 
-**Requires `moon 0.1.20261126` or newer.** Two things set that floor: the
+**Requires `moon 0.1.20261218` or newer.** Two things set that floor: the
 package declares `moonbitlang/async@0.22.11`, whose published source
 imports `moonbitlang/core/async` -- a subpackage older cores do not carry,
 so on an older `moon` the build fails with "Cannot find import
-`moonbitlang/core/async` in `moonbitlang/async@0.22.11`" -- and the
+`moonbitlang/core/async` in `moonbitlang/async@0.22.11`"; and the
 package's trait derivations use the `#derive(...)` attribute syntax, which
-the compiler accepted from `moon 0.1.20261126`. This release's tests,
-cross-checks and bit-exactness gate were run on that toolchain.
+this compiler accepts. This release's tests, cross-checks and bit-exactness
+gate were run on that toolchain.
 
-**CI installs the `latest` channel build.** The floor above is the version
-this release was VERIFIED on, not the version the gate RUNS on: a newer
-toolchain can change the language, and did -- the `derive(...)` deprecation.
+**CI installs a pinned `moon` build, not the moving channel.** `check.yml`
+and `publish.yml` install it via `.github/scripts/install_moonbit_pinned.py`
+and assert it after `moon update`; `nightly.yml` runs the moving channel on
+every backend as a canary. A newer toolchain can change the language,
+and did -- the `derive(...)` deprecation, and a `panic_` test now passing
+only when its body really panics.
 
 **`git` is the other prerequisite.** Moon resolves the package registry by
 CLONING it with git -- the registry's remote is
@@ -110,21 +113,12 @@ CLONING it with git -- the registry's remote is
 the registry at all, and `moon add` fails before it resolves anything. The
 MoonBit toolchain bundles no git of its own.
 
-**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.**
-Measured 2026-12-31: `moonx` fetches `<pkg>.wasm.sha256` off the registry
-before it resolves anything, and that file is not on the registry for ANY
-package right now -- `moonx moonbitlang/async@0.22.11` (a moonbitlang package)
-fails identically, so this is registry-side, not this package's. `moon add`
-is unaffected: it pulls SOURCE, not prebuilds:
+**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.** The
+missing `<pkg>.wasm.sha256` is registry-side (`moonx moonbitlang/async@0.22.11`
+fails identically); `moon add` pulls SOURCE, and pinning is reproducible:
 
 ```bash
 moon add riantr/moonbit_doubleML
-```
-
-Pin a version while the registry is missing prebuilds -- and always, for a
-reproducible consumer:
-
-```bash
 moon add riantr/moonbit_doubleML@0.164.80
 ```
 
@@ -164,7 +158,7 @@ PASS  |mb - handrolled_nrep5| (theta) = 8.868664e-02 < max(MODEL_TOL=0.1, 2.0*ha
 `--target native` is spelled out because the package's `preferred_target` is
 `wasm-gc`, where the suite is **1128** -- 1122 plus 6 doc tutorials; the
 per-target numbers are in the Status table. A bare `moon test` runs the suite
-on only one of the four declared backends -- on `moon 0.1.20261126` it reports
+on only one of the four declared backends -- on `moon 0.1.20261218` it reports
 `Total tests: 0` for `wasm` and `native`, runs the suite on `wasm-gc` (1128
 tests), and never reports `js` -- so the per-target counts here come from
 explicit `--target` runs.
@@ -552,12 +546,11 @@ The same `api_server.wasm` also runs under `moonrun <path-to-the-wasm>`.
 The listen port is hard-coded to `4000` in `main.mbt`, so the service
 ignores any argument it is given (see `examples/api_server/README.md`
 for the full PowerShell smoke recipe).
-The service is built directly on `moonbitlang/async@0.22.11` --
-no third-party HTTP framework is pulled in. Every release also packs
-the native binary plus the example's files into a checksummed LunaPack
-bundle (`moonbit_doubleML@<version>-api_server.lunapack`) and attaches it
-to the GitHub Release, so the runnable service is one download instead
-of a checkout.
+The service is built directly on `moonbitlang/core/async` --
+no third-party HTTP framework is pulled in. Every release packs the
+native binary and the example's files into a checksummed LunaPack
+bundle attached to the GitHub Release, one download instead of a
+checkout.
 
 ## Common pitfalls and best practices
 
@@ -657,7 +650,7 @@ it is what makes the port *no worse* rather than better. Record:
 | Author | `riantr` |
 | License | MIT (port of upstream `doubleml-for-py`, BSD-3-Clause) |
 | `moon.mod` version | **0.164.80** |
-| Toolchain | `moon 0.1.20261126` -- the version this release's tests, cross-checks and bit-exactness gate were run on, and the version every number in this table was re-verified on; a bare `moon` from `cli.moonbitlang.com` may be newer |
+| Toolchain | `moon 0.1.20261218` -- the version this release's tests, cross-checks and bit-exactness gate were run on, and the version every number in this table was re-verified on; a bare `moon` from `cli.moonbitlang.com` may be newer |
 | Source layout | flat, `moonbit_doubleML/` (the library) |
 | `.mbt` file count | **220** `.mbt` files (**65** production + **129** blackbox test + **26** whitebox test) |
 | Estimators | **22** `DoubleML*` estimator structs (PLR / IRM / PLIV / IIVM / DID family / SSM / APO(S) / PQ / QTE / LPQ / LPLR / CVAR / RDD / BLP / PLPR / PolicyTree) |
@@ -666,7 +659,7 @@ it is what makes the port *no worse* rather than better. Record:
 | Tests (wasm-gc) | **1128 / 1128** (lib + 6 doc tutorials) |
 | Sandwich-variance coverage | **15 / 22** expose the scalar `sandwich_se` / `cluster_sandwich_se` / `bias_corrected_coef`; **4** more (`DoubleMLAPOS`, `DoubleMLDIDCS`, `DoubleMLDIDMulti`, `DoubleMLQTE`) expose per-cell variants `sandwich_se_at` / `..._at_idx`; **3** expose none of that API (`DoubleMLBLP`, `DoubleMLPolicyTree`, `DoubleMLRDD`) -- but `DoubleMLRDD` (v0.96.0) and `DoubleMLBLP` (v0.97.0) do expose a heteroskedasticity-robust `hac_se` under their own name; `DoubleMLPolicyTree` exposes no robust SE at all. Introduced v0.79.0 (on `DoubleMLIRM` and `DoubleMLPLR`), extended to **19 / 22** by v0.100.0 |
 | Python cross-checks | **24 / 24 PASS** (`validate_*_with_python.py`); 25 of the 25 bit-exact items are IEEE-754 identical to CPython, and the 6 / 6 RNG keys are byte-identical |
-| HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/async`, no third-party framework |
+| HTTP service | `examples/api_server/` -- hand-rolled on `moonbitlang/core/async`, no third-party framework |
 
 ### Validated against upstream, not only against ourselves
 
@@ -675,9 +668,8 @@ family. Every script above compares the port against a second implementation.
 Two of them take that implementation from a third-party library --
 `validate_pava_with_python.py` against scikit-learn's `isotonic_regression`,
 and `validate_padjust_with_python.py` against statsmodels' `multipletests`;
-the others take it from this repository or from the upstream wheel. A second
-implementation of our own can only catch a disagreement someone already
-thought to look for. The `pyexample_*` scripts instead run a
+the others take it from this repository or from the upstream wheel. The
+`pyexample_*` scripts instead run a
 reference implementation on the port's rows and compare that: not "does the
 port agree with our second implementation" but "does the port agree with
 upstream". The reference is upstream's own `doubleml` classes in eight of
@@ -717,7 +709,7 @@ Measured designs, one script per upstream class or family:
 port is arithmetically identical to the reference" apart from "the port lands
 within 1e-4 of it". `validate_bitexact_with_python.py` compares IEEE-754 bit
 patterns instead, against `examples/bitexact/`. Measured scope, not assumed --
-re-measured on `moon 0.1.20261126` vs CPython 3.13.14, unchanged from the
+re-measured on `moon 0.1.20261218` vs CPython 3.13.14, unchanged from the
 `moon 0.1.20261012` vs CPython 3.14 pair it was first taken on:
 
 | operation | bit-exact | why |
@@ -822,7 +814,7 @@ examples/                <- 21 driver binaries (all listed in moon.work)
   plpr/, lplr/, apos/,   <- single-estimator focused demos
   cvar/, fuzz/
   consumer_demo/         <- library-user pattern (`examples/consumer_demo`)
-  api_server/            <- HTTP service built on `moonbitlang/async`
+  api_server/            <- HTTP service built on `moonbitlang/core/async`
 
 moon.work                <- 23-member workspace aggregator (the library, doc/, 21 examples)
 AGENTS.md                <- agent guide for coding agents (MoonBit convention)
@@ -835,7 +827,7 @@ skills/moonbit_doubleML.md  <- agent skill: API surface + anti-patterns
 - Non-official packages may only be `riantr/*` (this repo).
 - Pin to the latest published version (e.g. `moonbitlang/async@0.22.11`).
 - Consequence: `examples/api_server/` builds directly on
-  `moonbitlang/async`'s raw `Server` API. No third-party HTTP
+  `moonbitlang/core/async`'s raw `Server` API. No third-party HTTP
   framework is allowed.
 
 **Current state: the rule is not met, by one line.** `moonbit_doubleML/moon.mod`
@@ -844,7 +836,7 @@ declares two packages, and **neither is imported by any `.mbt` in the library**
 
 | declared | imported by the library? | note |
 |---|---|---|
-| `moonbitlang/async@0.22.11` | no | referenced by nothing in the library: `examples/api_server/` imports the same package at the same pin (`moonbitlang/async@0.22.11`), but no `.mbt` under `moonbit_doubleML/` imports it |
+| `moonbitlang/async@0.22.11` | no | declared but imported by nothing under `moonbit_doubleML/`; `examples/api_server/` imports `moonbitlang/core/async` directly, not this package |
 | `moonbit-community/sqlite3@0.2.5` | no | **not `moonbitlang/*`** -- added in v0.85.0 for `DoubleMLPolicyTree` memoisation, which now uses an in-memory `FitCache` |
 
 So the library has no runtime third-party dependency today, while `moon.mod`
@@ -894,22 +886,13 @@ and `_verify/UPSTREAM_PROVENANCE.md`.
 
 ## Used By
 
-- [`riantr/pyroduct`](https://mooncakes.io/docs/riantr/pyroduct) --
-  downstream consumer that models Ren Yongxiang's MA thesis
-  (Gadamer/Habermas, Shanghai Academy of Social Sciences 2008)
-  plus its appendix as runnable multi-agent state machines. Its
-  `dmlref` package cross-checks its own from-scratch DoubleML
-  PLR against `riantr/moonbit_doubleML`: same nuisance (OLS),
-  `n = 400`, true `theta = 1.5`, `theta` delta `0.017` (1.667 vs
-  1.685) and `se` delta `0.001` (0.153 vs 0.152). **Those figures are
-  pyroduct's own measurement, in pyroduct's `dmlref` report; this
-  repository does not re-measure them, because the code that produces
-  them is not in this tree.**
-  Source lives on
-  [`gitee.com/ren-yongxiang/pyroduct`](https://gitee.com/ren-yongxiang/pyroduct).
-- `examples/api_server/` -- this repo's HTTP service.
-- `examples/consumer_demo/` -- minimal end-to-end PLR showing the
-  consumer-side import pattern (`moon add riantr/moonbit_doubleML`).
+- [`riantr/pyroduct`](https://mooncakes.io/docs/riantr/pyroduct) -- downstream
+  consumer; its `dmlref` package cross-checks its own DoubleML
+  PLR against `riantr/moonbit_doubleML`: OLS nuisance, `n = 400`, true
+  `theta = 1.5`; `theta` delta `0.017` (1.667 vs 1.685), `se` delta `0.001`
+  (0.153 vs 0.152). **Those figures are pyroduct's own measurement**, in
+  pyroduct's `dmlref` report; this repository does not re-measure them. Source: [`gitee.com/ren-yongxiang/pyroduct`](https://gitee.com/ren-yongxiang/pyroduct).
+- `examples/api_server/` (this repo's HTTP service); `examples/consumer_demo/` -- minimal end-to-end PLR showing `moon add riantr/moonbit_doubleML`.
 
 ## Development
 
@@ -947,19 +930,17 @@ $ pip install doubleml numpy pandas statsmodels scikit-learn "rdrobust>=2,<3"
 $ python validate_irm_with_python.py
 ```
 
-The `pip install` line is CI's own, set above the validator so the block
-runs whole: without the upstream wheel and the scientific stack the
-validator dies on `ModuleNotFoundError` first. The Quick Start carries it
-where the validator is met first, and a pass prints the total it quotes;
-CI runs the whole `validate_*` family, the block one of it.
+The `pip install` line is CI's own, set above the validator so the block runs
+whole (without the upstream wheel and the scientific stack the validator dies
+on `ModuleNotFoundError` first); the Quick Start carries it where the
+validator is met first, and CI runs the whole `validate_*` family.
 
 CI runs the suite once per target; the per-target totals are in the Status
 table above. The cross-checks compare with a second implementation, the
 upstream gates with upstream's own classes (**Validated against upstream**).
 
-**What is not claimed.** This package has not been under production load;
-no speed claim is made over upstream's Python, and every comparison here
-is a numerical-agreement comparison, not a speed comparison.
+**What is not claimed.** No production-load testing and no speed claim over
+upstream's Python; every comparison here is numeric agreement, not speed.
 
 ## License
 

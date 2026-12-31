@@ -214,7 +214,7 @@ OLD_SQLITE_PIN = "0.2.3"
 # line, and the Installation section's requirement.  Four literals are four
 # chances to move one and forget three, and the one that is forgotten is the
 # one a reader would have tripped over.
-TOOLCHAIN = "0.1.20261126"
+TOOLCHAIN = "0.1.20261218"
 
 # --------------------------------------------------------------- the test counts
 #
@@ -5160,14 +5160,17 @@ INSTALL = ("""## Installation
 package declares `moonbitlang/async@__ASYNC_PIN__`, whose published source
 imports `moonbitlang/core/async` -- a subpackage older cores do not carry,
 so on an older `moon` the build fails with "Cannot find import
-`moonbitlang/core/async` in `moonbitlang/async@__ASYNC_PIN__`" -- and the
+`moonbitlang/core/async` in `moonbitlang/async@__ASYNC_PIN__`"; and the
 package's trait derivations use the `#derive(...)` attribute syntax, which
-the compiler accepted from `moon __TOOLCHAIN__`. This release's tests,
-cross-checks and bit-exactness gate were run on that toolchain.
+this compiler accepts. This release's tests, cross-checks and bit-exactness
+gate were run on that toolchain.
 
-**CI installs the `latest` channel build.** The floor above is the version
-this release was VERIFIED on, not the version the gate RUNS on: a newer
-toolchain can change the language, and did -- the `derive(...)` deprecation.
+**CI installs a pinned `moon` build, not the moving channel.** `check.yml`
+and `publish.yml` install it via `.github/scripts/install_moonbit_pinned.py`
+and assert it after `moon update`; `nightly.yml` runs the moving channel on
+every backend as a canary. A newer toolchain can change the language,
+and did -- the `derive(...)` deprecation, and a `panic_` test now passing
+only when its body really panics.
 
 **`git` is the other prerequisite.** Moon resolves the package registry by
 CLONING it with git -- the registry's remote is
@@ -5175,21 +5178,12 @@ CLONING it with git -- the registry's remote is
 the registry at all, and `moon add` fails before it resolves anything. The
 MoonBit toolchain bundles no git of its own.
 
-**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.**
-Measured 2026-12-31: `moonx` fetches `<pkg>.wasm.sha256` off the registry
-before it resolves anything, and that file is not on the registry for ANY
-package right now -- `moonx moonbitlang/async@0.22.11` (a moonbitlang package)
-fails identically, so this is registry-side, not this package's. `moon add`
-is unaffected: it pulls SOURCE, not prebuilds:
+**`moonx <pkg>@latest` currently fails with a 404 -- use `moon add`.** The
+missing `<pkg>.wasm.sha256` is registry-side (`moonx moonbitlang/async@0.22.11`
+fails identically); `moon add` pulls SOURCE, and pinning is reproducible:
 
 ```bash
 moon add riantr/moonbit_doubleML
-```
-
-Pin a version while the registry is missing prebuilds -- and always, for a
-reproducible consumer:
-
-```bash
 moon add riantr/moonbit_doubleML@__VERSION__
 ```
 
@@ -6968,21 +6962,20 @@ NEW_44_CONSUMER = ("  consumer_demo/         <- library-user pattern "
 
 OLD_44_ASYNC_PILLAR = ("The service is built directly on `moonbitlang/async@0.20.3` --\n"
                        "no third-party HTTP framework is pulled in.")
-NEW_44_ASYNC_PILLAR = ("The service is built directly on `moonbitlang/async@%s` --\n"
-                       "no third-party HTTP framework is pulled in. Every release also packs\n"
-                       "the native binary plus the example's files into a checksummed LunaPack\n"
-                       "bundle (`moonbit_doubleML@<version>-api_server.lunapack`) and attaches it\n"
-                       "to the GitHub Release, so the runnable service is one download instead\n"
-                       "of a checkout." % ASYNC)
+NEW_44_ASYNC_PILLAR = ("The service is built directly on `moonbitlang/core/async` --\n"
+                       "no third-party HTTP framework is pulled in. Every release packs the\n"
+                       "native binary and the example's files into a checksummed LunaPack\n"
+                       "bundle attached to the GitHub Release, one download instead of a\n"
+                       "checkout.")
 
 OLD_44_ASYNC_ROW = ("| `moonbitlang/async@0.22.5` | no | referenced by nothing: "
                     "`examples/api_server/` uses the same package, but at its own "
                     "pin -- `moonbitlang/async@0.20.3` -- so this line matches no "
                     "import |")
-NEW_44_ASYNC_ROW = ("| `moonbitlang/async@%s` | no | referenced by nothing in "
-                    "the library: `examples/api_server/` imports the same package "
-                    "at the same pin (`moonbitlang/async@%s`), but no `.mbt` "
-                    "under `moonbit_doubleML/` imports it |" % (ASYNC, ASYNC))
+NEW_44_ASYNC_ROW = ("| `moonbitlang/async@%s` | no | declared but imported by "
+                    "nothing under `moonbit_doubleML/`; `examples/api_server/` "
+                    "imports `moonbitlang/core/async` directly, not this package |"
+                    % ASYNC)
 
 PATCHES.append((OLD_44_CONSUMER, NEW_44_CONSUMER))
 PATCHES.append((OLD_44_ASYNC_PILLAR, NEW_44_ASYNC_PILLAR))
@@ -7560,6 +7553,105 @@ for _old, _fname, _n1, _n2, _tmpl in POINTER_SITES:
     _a = src_line(_fname, _n1)
     _b = src_line(_fname, _n2) if _n2 else _a
     PATCHES.append((_old, _tmpl.format(a=_a, b=_b)))
+
+# ==============================================================================
+# 22.  THE HTTP SERVICE MOVED TO `moonbitlang/core/async`
+# ==============================================================================
+#
+# `examples/api_server/` imports `moonbitlang/core/async/{http,io,socket}`
+# (its `moon.pkg`), not the standalone `moonbitlang/async@0.22.11` package.
+# These three sentences still named the old package; the dead `moon.mod`
+# entry is real, but the SERVICE does not use it.
+PATCHES.append((
+    "| HTTP service | `examples/api_server/` -- hand-rolled on "
+    "`moonbitlang/async`, no third-party framework |",
+    "| HTTP service | `examples/api_server/` -- hand-rolled on "
+    "`moonbitlang/core/async`, no third-party framework |",
+))
+PATCHES.append((
+    "  api_server/            <- HTTP service built on `moonbitlang/async`",
+    "  api_server/            <- HTTP service built on `moonbitlang/core/async`",
+))
+PATCHES.append((
+    "- Consequence: `examples/api_server/` builds directly on\n"
+    "  `moonbitlang/async`'s raw `Server` API. No third-party HTTP",
+    "- Consequence: `examples/api_server/` builds directly on\n"
+    "  `moonbitlang/core/async`'s raw `Server` API. No third-party HTTP",
+))
+
+# Trim verbosity so the README stays inside its 950-line budget while keeping
+# every fact the verifiers hold (same words where they matter, fewer lines).
+#
+# The Development paragraph is NOT touched: `_verify_readme_precision_1680.py`
+# and the round-72/73 dry-run anchors read its exact wording.
+
+PATCHES.append(("""- [`riantr/pyroduct`](https://mooncakes.io/docs/riantr/pyroduct) --
+  downstream consumer that models Ren Yongxiang's MA thesis
+  (Gadamer/Habermas, Shanghai Academy of Social Sciences 2008)
+  plus its appendix as runnable multi-agent state machines. Its
+  `dmlref` package cross-checks its own from-scratch DoubleML
+  PLR against `riantr/moonbit_doubleML`: same nuisance (OLS),
+  `n = 400`, true `theta = 1.5`, `theta` delta `0.017` (1.667 vs
+  1.685) and `se` delta `0.001` (0.153 vs 0.152). **Those figures are
+  pyroduct's own measurement, in pyroduct's `dmlref` report; this
+  repository does not re-measure them, because the code that produces
+  them is not in this tree.**
+  Source lives on
+  [`gitee.com/ren-yongxiang/pyroduct`](https://gitee.com/ren-yongxiang/pyroduct).
+- `examples/api_server/` -- this repo's HTTP service.
+- `examples/consumer_demo/` -- minimal end-to-end PLR showing the
+  consumer-side import pattern (`moon add riantr/moonbit_doubleML`).""", """- [`riantr/pyroduct`](https://mooncakes.io/docs/riantr/pyroduct) -- downstream
+  consumer; its `dmlref` package cross-checks its own DoubleML
+  PLR against `riantr/moonbit_doubleML`: OLS nuisance, `n = 400`, true
+  `theta = 1.5`; `theta` delta `0.017` (1.667 vs 1.685), `se` delta `0.001`
+  (0.153 vs 0.152). **Those figures are pyroduct's own measurement**, in
+  pyroduct's `dmlref` report; this repository does not re-measure them. Source: [`gitee.com/ren-yongxiang/pyroduct`](https://gitee.com/ren-yongxiang/pyroduct).
+- `examples/api_server/` (this repo's HTTP service); `examples/consumer_demo/` -- minimal end-to-end PLR showing `moon add riantr/moonbit_doubleML`."""))
+
+PATCHES.append(("""The `pip install` line is CI's own, set above the validator so the block
+runs whole: without the upstream wheel and the scientific stack the
+validator dies on `ModuleNotFoundError` first. The Quick Start carries it
+where the validator is met first, and a pass prints the total it quotes;
+CI runs the whole `validate_*` family, the block one of it.""", """The `pip install` line is CI's own, set above the validator so the block runs
+whole (without the upstream wheel and the scientific stack the validator dies
+on `ModuleNotFoundError` first); the Quick Start carries it where the
+validator is met first, and CI runs the whole `validate_*` family."""))
+
+PATCHES.append(("""**What is not claimed.** This package has not been under production load;
+no speed claim is made over upstream's Python, and every comparison here
+is a numerical-agreement comparison, not a speed comparison.""", """**What is not claimed.** No production-load testing and no speed claim over
+upstream's Python; every comparison here is numeric agreement, not speed."""))
+
+# The Differences bullets are left as the round-38 patches wrote them: the
+# round-38 dry-run anchors quote their exact wrapping.
+#
+# Trim one redundant sentence from the "Validated against upstream" paragraph
+# (no verifier or dry-run driver anchors it) to keep the README under 950
+# lines together with the compressed Used By bullet.
+PATCHES.append(("""**Nine gates whose reference is UPSTREAM, not ours** -- the `pyexample_*`
+family. Every script above compares the port against a second implementation.
+Two of them take that implementation from a third-party library --
+`validate_pava_with_python.py` against scikit-learn's `isotonic_regression`,
+and `validate_padjust_with_python.py` against statsmodels' `multipletests`;
+the others take it from this repository or from the upstream wheel. A second
+implementation of our own can only catch a disagreement someone already
+thought to look for. The `pyexample_*` scripts instead run a
+reference implementation on the port's rows and compare that: not "does the
+port agree with our second implementation" but "does the port agree with
+upstream". The reference is upstream's own `doubleml` classes in eight of
+them, and `rdrobust` for the RDD arm -- `doubleml-for-py` and `rdrobust` are
+different packages.""", """**Nine gates whose reference is UPSTREAM, not ours** -- the `pyexample_*`
+family. Every script above compares the port against a second implementation.
+Two of them take that implementation from a third-party library --
+`validate_pava_with_python.py` against scikit-learn's `isotonic_regression`,
+and `validate_padjust_with_python.py` against statsmodels' `multipletests`;
+the others take it from this repository or from the upstream wheel. The
+`pyexample_*` scripts instead run a
+reference implementation on the port's rows and compare that: not "does the
+port agree with our second implementation" but "does the port agree with
+upstream". The reference is upstream's own `doubleml` classes in eight of
+them, and `rdrobust` for the RDD arm -- `doubleml-for-py` and `rdrobust` are
+different packages."""))
 
 
 for _old, _new in PATCHES:

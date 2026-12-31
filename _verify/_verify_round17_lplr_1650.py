@@ -418,7 +418,7 @@ check("the README's overshoot agrees with the record's",
 # commit -- and the check could not fail.
 check("the README does not quote the stale counts",
       not any(s in readme for s in ("1115/1115", "1115 / 1115",
-                                    "1122/1122", "1122 / 1122",
+                                    "1120/1120", "1120 / 1120",
                                     "1117/1117", "1117 / 1117")))
 check("the README's mean(beta) figures agree with the record's",
       "2.56" in readme_flat and "sd 3.39" in readme_flat

@@ -62,7 +62,7 @@ repository root:
 
 ```console
 $ moon test --target native
-Total tests: 1120, passed: 1120, failed: 0.
+Total tests: 1122, passed: 1122, failed: 0.
 ```
 
 ## Next

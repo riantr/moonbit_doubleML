@@ -175,10 +175,10 @@ MECHANISMS = [
 
     ("the service sentence names a pin the example does not declare",
      lambda: (sub_once(README,
-                        r"The service is built directly on `moonbitlang/async@0.22.11` --",
+                        r"The service is built directly on `moonbitlang/core/async` --",
                         "The service is built directly on `moonbitlang/async@0.20.3` --"),
               sub_once(SHIPPED,
-                       r"The service is built directly on `moonbitlang/async@0.22.11` --",
+                       r"The service is built directly on `moonbitlang/core/async` --",
                        "The service is built directly on `moonbitlang/async@0.20.3` --"))),
 ]
 

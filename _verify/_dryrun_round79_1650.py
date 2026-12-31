@@ -453,7 +453,7 @@ M6_NEW = ('    n = 0\n'
           '    return n\n')
 
 # the round-18 check, restored to the shape it had before round 79
-M7_OLD = (r"for lit in \(\"1115\", \"1122\", \"1117\"\):\n"
+M7_OLD = (r"for lit in \(\"1115\", \"1120\", \"1117\"\):\n"
           r"    for shape in \(\"%s/%s\" % \(lit, lit\), \"%s / %s\" % \(lit, lit\)\):\n"
           r"        check\(\"the README does not quote the stale count %r\" % shape,\n"
           r"              shape not in readme\)\n")

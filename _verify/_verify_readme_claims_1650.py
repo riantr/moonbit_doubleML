@@ -477,7 +477,7 @@ def c_doc_tutorials(rd, fx):
     docs = sorted(d for d in os.listdir(os.path.join(ROOT, "doc"))
                   if os.path.isdir(os.path.join(ROOT, "doc", d)))
     numbered = [d for d in docs if re.match(r"^\d{3}_", d)]
-    ok = len(numbered) == 6 and "1120 plus 6 doc tutorials" in rd
+    ok = len(numbered) == 6 and "1122 plus 6 doc tutorials" in rd
     return ok, "%d numbered tutorial dirs" % len(numbered)
 
 
@@ -606,7 +606,7 @@ CLAIMS = [
     ("workspace", "the workspace composition", c_workspace,
      mut_text("23-member workspace aggregator", "24-member workspace aggregator")),
     ("doc_tutorials", "the 6 doc tutorials", c_doc_tutorials,
-     mut_text("1120 plus 6 doc tutorials", "1120 plus 7 doc tutorials")),
+     mut_text("1122 plus 6 doc tutorials", "1122 plus 7 doc tutorials")),
     ("example_binaries", "the example binaries", c_example_binaries,
      mut_text("21 runnable example binaries", "22 runnable example binaries")),
     ("labels", "the estimator table's upstream labels", c_labels,

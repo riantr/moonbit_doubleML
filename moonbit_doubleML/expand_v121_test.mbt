@@ -1075,11 +1075,29 @@ test "v121_the_config_survives_a_refit_of_the_returned_model" {
 
 ///|
 test "panic_v121_cv_calibration_requires_a_method" {
-  let _ = PSProcessorConfig::new(
-    clipping_threshold=0.01,
-    calibration_method="none",
-    cv_calibration=true,
-  )
+  // `PSProcessorConfig::new` raises `PSConfigError::InconsistentCVCalibration`
+  // (it does not abort). A `panic_` test passes only when the body really
+  // panics, so catch the expected raise and abort; the `noraise` branch
+  // fails the test when the config is accepted.
+  try
+    ignore(
+      PSProcessorConfig::new(
+        clipping_threshold=0.01,
+        calibration_method="none",
+        cv_calibration=true,
+      ),
+    )
+  catch {
+    PSConfigError::InconsistentCVCalibration =>
+      abort(
+        "expected InconsistentCVCalibration for cv_calibration without a method",
+      )
+  } noraise {
+    _ =>
+      fail(
+        "expected PSProcessorConfig::new to raise InconsistentCVCalibration with cv_calibration=true and calibration_method=\"none\"",
+      )
+  }
 }
 
 // ---------------------------------------------------------------------------

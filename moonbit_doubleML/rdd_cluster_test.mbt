@@ -182,8 +182,24 @@ test "panic_rdd_sensitivity_cluster_cluster_ids_length_mismatch" {
   // Wrong-length cluster_ids (5 vs n_local which is
   // much larger). The helper raises via
   // `require(cluster_ids.length() == n_local)`.
+  //
+  // `sensitivity_analysis_cluster` is declared `raise` (it raises
+  // `PreconditionError::Violated`, it does not abort). On newer cores
+  // a `panic_` test passes only when the body really panics; an
+  // escaped raise is reported as a failure. Catch the expected raise
+  // and abort, so the panic is real; the `noraise` branch fails the
+  // test when no error is raised.
   let wrong_cluster : Array[Int32] = [0, 0, 0, 0, 0]
-  let _ = fitted.sensitivity_analysis_cluster(wrong_cluster)
+  try ignore(fitted.sensitivity_analysis_cluster(wrong_cluster)) catch {
+    PreconditionError::Violated(_) =>
+      abort("expected PreconditionError for a wrong-length cluster_ids")
+    _ => fail("unexpected error: expected PreconditionError::Violated")
+  } noraise {
+    _ =>
+      fail(
+        "expected sensitivity_analysis_cluster to raise PreconditionError on a wrong-length cluster_ids",
+      )
+  }
 }
 
 ///|
@@ -207,7 +223,16 @@ test "panic_rdd_sensitivity_cluster_no_valid_cluster" {
   let fitted = DoubleMLRDD::new(data, bandwidth=0.8).fit()
   let n_local = fitted.n_local()
   let bad : Array[Int32] = Array::make(n_local, -1)
-  let _ = fitted.sensitivity_analysis_cluster(bad)
+  try ignore(fitted.sensitivity_analysis_cluster(bad)) catch {
+    PreconditionError::Violated(_) =>
+      abort("expected PreconditionError for an all-negative cluster_ids")
+    _ => fail("unexpected error: expected PreconditionError::Violated")
+  } noraise {
+    _ =>
+      fail(
+        "expected sensitivity_analysis_cluster to raise PreconditionError on an all-negative cluster_ids",
+      )
+  }
 }
 
 ///|
@@ -227,5 +252,14 @@ test "panic_rdd_sensitivity_cluster_before_fit" {
   let data = DoubleMLRDDData::new(x_mat, y, d, score)
   let model = DoubleMLRDD::new(data, bandwidth=0.8)
   let cluster : Array[Int32] = Array::makei(600, fn(i) { i / 20 })
-  let _ = model.sensitivity_analysis_cluster(cluster)
+  try ignore(model.sensitivity_analysis_cluster(cluster)) catch {
+    PreconditionError::Violated(_) =>
+      abort("expected PreconditionError before fit")
+    _ => fail("unexpected error: expected PreconditionError::Violated")
+  } noraise {
+    _ =>
+      fail(
+        "expected sensitivity_analysis_cluster to raise PreconditionError before fit",
+      )
+  }
 }

@@ -207,38 +207,56 @@ test "qte_se_hand_computation" {
 /// REVIEW H1 fix: when `q` is close to 1 and the treatment is sparse,
 /// the IPW score at `hi = y_max + margin` is `mean(treated/m) - q`
 /// which can be `<= 0`. The fix detects the bad bracket and widens
-/// `hi` exponentially. After 20 widens it aborts. This test
-/// constructs a DGP where no widening can save the bracket (the
-/// treated mean is `< q`) and asserts the abort fires.
+/// `hi` exponentially. After 20 widens it raises
+/// `BracketSignError::UpperSignFailed`. This test constructs a DGP
+/// where no widening can save the bracket (`mean(treated/m) < q`)
+/// and asserts the raise fires.
+///
+/// The DGP has to make the propensity predict the treatment: with a
+/// zero feature the linear fit returns the treated share (0.5), so
+/// `mean(treated/m) = 0.5 / 0.5 = 1.0 > 0.99` and the bracket is
+/// valid. With `x = d` the fit predicts 1 for the treated, so
+/// `mean(treated/m)` falls to about the treated share (0.5), below q.
+///
+/// `solve_pq` raises `BracketSignError::UpperSignFailed` (it does not
+/// abort). A `panic_` test passes only when the body really panics:
+/// catch the expected raise and abort, and fail the `noraise` branch
+/// when the bracket was accepted.
 test "panic_solve_pq_aborts_when_upper_bracket_structurally_invalid" {
   let n = 200
   let x = Matrix::zeros(n, 1)
   let y = Array::make(n, 0.0)
   let d = Array::make(n, 0.0)
-  // Treated fraction is 0.5 (so mean(treated) = 0.5), but with
-  // q = 0.99 the IPW score at hi = `mean(treated/m) - q < 0` for
-  // any 1/sqrt(n) noise. The fix's 20-step widening is bounded
-  // and will run out — the bracket stays structurally invalid.
   for i = 0; i < n; i = i + 1 {
     d[i] = if i % 2 == 0 { 1.0 } else { 0.0 }
+    x.set(i, 0, d[i])
     y[i] = (i % 50).to_double() / 50.0
   }
   let data = DoubleMLData::new(x, y, d)
-  let _ = solve_pq(
-    LearnerDispatch::linear_regression(),
-    LearnerDispatch::linear_regression(),
-    data,
-    1.0,
-    0.99,
-    2,
-    3141,
-    1.0e-6,
-  )
-  // unreachable: the upper bracket should have aborted
-  inspect(
-    false,
-    content="unreachable: solve_pq should abort on q=0.99 with sparse treatment",
-  )
+  try
+    ignore(
+      solve_pq(
+        LearnerDispatch::linear_regression(),
+        LearnerDispatch::linear_regression(),
+        data,
+        1.0,
+        0.99,
+        2,
+        3141,
+        1.0e-6,
+      ),
+    )
+  catch {
+    BracketSignError::UpperSignFailed =>
+      abort(
+        "expected BracketSignError::UpperSignFailed on the structurally invalid bracket",
+      )
+  } noraise {
+    _ =>
+      fail(
+        "expected solve_pq to raise BracketSignError::UpperSignFailed on q=0.99 with treated/m mean < q",
+      )
+  }
 }
 
 ///|

@@ -7,6 +7,9 @@ surface and anti-patterns).
 
 # Basic requirement
 
+- Current toolchain: `moon 0.1.20261218` — the version the README's Status
+  table, tests, cross-checks and bit-exactness gate were run on.
+
 - prefer the public `DoubleML*::new(...).fit()` API over hand-rolling
   score / nuisance / influence-function plumbing. The 22 estimators
   exposed here already implement the upstream doubleml-for-py

@@ -135,8 +135,11 @@ def registry_latest(pkg):
 
 lib_imports = imports_of(os.path.join(LIB, "moon.mod"))
 api_imports = imports_of(os.path.join(API, "moon.mod"))
+api_pkg = io.open(os.path.join(API, "moon.pkg"), encoding="utf-8").read()
+api_core_async = "moonbitlang/core/async" in api_pkg
 print("library imports   : %s" % lib_imports)
 print("api_server imports: %s" % api_imports)
+print("api_server moon.pkg imports core/async: %s" % api_core_async)
 
 # every version the TREE declares, across every tracked manifest
 declared = set()
@@ -149,7 +152,12 @@ print("")
 lib_async = [i for i in lib_imports if i.startswith("moonbitlang/async")]
 api_async = [i for i in api_imports if i.startswith("moonbitlang/async")]
 check("the library declares exactly one async", len(lib_async) == 1, str(lib_async))
-check("the example declares exactly one async", len(api_async) == 1, str(api_async))
+# The example moved to the stdlib `moonbitlang/core/async` subpackages: its
+# `moon.mod` no longer declares a separate async package.
+check("the example declares no separate async package", len(api_async) == 0,
+      str(api_async))
+check("the example imports moonbitlang/core/async", api_core_async,
+      "examples/api_server/moon.pkg does not import moonbitlang/core/async")
 
 row = re.search(r"^\|\s*`moonbitlang/async@([\d.]+)`\s*\|\s*no\s*\|\s*(.*?)\s*\|\s*$",
                 readme, re.M)
@@ -160,15 +168,16 @@ if row:
     check("the row's version is the library's own pin",
           row.group(1) == lib_async[0].split("@")[1],
           "row=%s library=%s" % (row.group(1), lib_async[0]))
-    check("the note states the example's ACTUAL pin",
-          api_async[0].split("@")[1] in note,
-          "the example declares %s" % api_async[0])
+    check("the note states the example's ACTUAL import",
+          api_core_async and "moonbitlang/core/async" in note,
+          "the example imports moonbitlang/core/async")
     # The class the straitjacket stood in for: a document must not name a
-    # version the tree does not declare.  The note names ONE version, and it
-    # has to be one of ours.
+    # version the tree does not declare.  The note may name none (the example
+    # imports the stdlib subpackage, which has no separate pin); if it names
+    # one it has to be one of ours.
     named = set(re.findall(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@\d[\w.+-]*", note))
     check("the note names no version the tree does not declare",
-          named and named <= declared,
+          named <= declared,
           "the note names %s, the tree declares %s"
           % (sorted(named), sorted(declared)))
     check("the old claim that the example declares 'it' is gone",
@@ -178,12 +187,12 @@ if row:
 # service is built on.  It was right only by luck: it happened to quote the
 # example's own pin while the dependency table quoted a different one.
 m_svc = re.search(r"The service is built directly on `([^`]+)`", readme)
-check("the README's service sentence names a pin", m_svc is not None)
+check("the README's service sentence names a package", m_svc is not None)
 if m_svc:
-    check("the service sentence states the example's ACTUAL pin",
-          m_svc.group(1) == api_async[0],
-          "the sentence says %s, the example declares %s"
-          % (m_svc.group(1), api_async[0]))
+    check("the service sentence states the example's ACTUAL import",
+          api_core_async and m_svc.group(1) == "moonbitlang/core/async",
+          "the sentence says %s, the example imports moonbitlang/core/async"
+          % m_svc.group(1))
 
 # The dependency RULE's own example names a pin as well -- the one place in
 # the README where a version appears as an EXAMPLE of the rule rather than as

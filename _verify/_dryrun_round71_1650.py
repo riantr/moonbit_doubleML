@@ -205,12 +205,12 @@ MECHANISMS = [
 
     ("the Installation requirement names a toolchain the Status table does not",
      lambda: both_readmes(
-         r"Toolchain \| `moon 0.1.20261126`",
+         r"Toolchain \| `moon 0.1.20261218`",
          "Toolchain | `moon 0.1.20991231`")),
 
     ("the floor is NEWER than the toolchain the release was verified on",
      lambda: both_readmes(
-         r"Requires `moon 0.1.20261126` or newer",
+         r"Requires `moon 0.1.20261218` or newer",
          "Requires `moon 0.1.20991232` or newer")),
 
     ("the 'Not covered' section stops saying what the dead pin costs",
