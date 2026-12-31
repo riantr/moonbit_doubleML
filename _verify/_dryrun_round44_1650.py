@@ -297,19 +297,19 @@ MECHANISMS = [
 
     ("the dependency table's note quotes a pin the tree does not declare",
      lambda: (sub_once(README,
-                        r"at the same pin \(`moonbitlang/async@0\.\d+\.\d+`\)",
-                        "at the same pin (`moonbitlang/async@0.20.3`)"),
+                        r"\\| `moonbit-community/sqlite3@0\\.2\\.5` \\| no \\|",
+                        "| `moonbit-community/sqlite3@0.2.6` | no |"),
               sub_once(SHIPPED,
-                       r"at the same pin \(`moonbitlang/async@0\.\d+\.\d+`\)",
-                       "at the same pin (`moonbitlang/async@0.20.3`)"))),
+                       r"\\| `moonbit-community/sqlite3@0\\.2\\.5` \\| no \\|",
+                       "| `moonbit-community/sqlite3@0.2.6` | no |"))),
 
     ("the service sentence quotes a pin the example does not declare",
      lambda: (sub_once(README,
-                        r"The service is built directly on `moonbitlang/async@0\.\d+\.\d+` --",
-                        "The service is built directly on `moonbitlang/async@0.20.3` --"),
+                        r"The service is built directly on `moonbitlang/core/async` --",
+                        "The service is built directly on `moonbitlang/core/async@0.20.3` --"),
               sub_once(SHIPPED,
-                       r"The service is built directly on `moonbitlang/async@0\.\d+\.\d+` --",
-                       "The service is built directly on `moonbitlang/async@0.20.3` --"))),
+                       r"The service is built directly on `moonbitlang/core/async` --",
+                       "The service is built directly on `moonbitlang/core/async@0.20.3` --"))),
 
     # The anchor is a SHAPE, not a count: the suite's size moves with every
     # release, and an anchor that names the count is an anchor that dies

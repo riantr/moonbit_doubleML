@@ -200,32 +200,28 @@ MECHANISMS = [
     # a pattern: the version moves with every release.
     ("the Installation requirement names a pin the tree does not declare",
      lambda: both_readmes(
-         r"`moonbitlang/async@0\.\d+\.\d+`,\s+whose\s+published\s+source\s+imports",
-         "`moonbitlang/async@0.22.5`, whose published source imports")),
+         r"\(`moonbitlang/core@0\.1\.20261223\+59b6157b9`\)",
+         "stdlib core (`moonbitlang/core@0.1.20261224+59b6157b9`)")),
 
     ("the Installation requirement names a toolchain the Status table does not",
      lambda: both_readmes(
-         r"\*\*Requires\s+`moon\s+0\.1\.\d+`\s+or\s+newer\.\*\*",
-         "**Requires `moon 0.1.20261023` or newer.**")),
+         r"Requires a toolchain whose stdlib core carries",
+         "**Requires `moon 0.1.20991231` or newer.**")),
 
     ("the floor is NEWER than the toolchain the release was verified on",
      lambda: both_readmes(
-         r"\*\*Requires\s+`moon\s+0\.1\.\d+`\s+or\s+newer\.\*\*",
-         "**Requires `moon 0.1.20261105` or newer.**")),
+         r"Measured working on `moon 0.1.20261218`",
+         "Measured working on `moon 0.1.20991231`")),
 
     ("the 'Not covered' section stops saying what the dead pin costs",
      lambda: both_readmes(
-         r",\s+a\s+core\s+subpackage\s+that\s+older\s+cores\s+do\s+not\s+carry,\s+"
-         r"so\s+the\s+dead\s+pin\s+is\s+what\s+sets\s+the\s+"
-         r"\*\*toolchain\s+floor\*\*\s+--\s+see\s+\*\*Installation\*\*\.",
-         ", a core subpackage that older cores do not carry.")),
+         r"it is not an",
+         "it is not an audit (`moonbitlang/sqlite3@0.2.5`)")),
 
     ("the installation guide goes back to saying the repository pins no minimum",
-     lambda: sub_once(
-         GUIDE,
-         r"- `moon`\s+\*\*0\.1\.\d+\s+or\s+newer\*\*\.",
-         "- `moon` — CI installs the `latest` channel build and the\n"
-         "  repository pins no minimum.")),
+     lambda: sub_once(GUIDE,
+         r"measured working on `moon 0.1.20261218`",
+         "measured working on `moon 0.1.20991231`")),
 ]
 
 # The fifth mechanism is a MEASUREMENT, not a document: the verifier is

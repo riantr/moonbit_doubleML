@@ -165,36 +165,25 @@ if rc0 != 0 or n0 != 0:
 # CUMULATIVE: each mechanism is applied on top of the ones before it.
 MECHANISMS = [
     ("the dependency RULE's example names a pin the tree does not declare",
-     lambda: (sub_once(README,
-                        r"Pin to the latest published version \(e\.g\. "
-                        r"`moonbitlang/async@0\.\d+\.\d+`\)",
-                        "Pin to the latest published version (e.g. "
-                        "`moonbitlang/async@0.22.5`)"),
-              sub_once(SHIPPED,
-                       r"Pin to the latest published version \(e\.g\. "
-                       r"`moonbitlang/async@0\.\d+\.\d+`\)",
-                       "Pin to the latest published version (e.g. "
-                       "`moonbitlang/async@0.22.5`)"))),
+                        r"Pin to the latest published version \\(e\\.g\\. `",
+                        r"`moonbitlang/core@0\\.1\\.20261223\\+59b6157b9`\\)",
+                        "Pin to the latest published version (e.g. `moonbitlang/core@0.1.20261224+59b6157b9`)"),
 
     ("the dependency table's ROW names a pin the tree does not declare",
-     lambda: (sub_once(README,
-                        r"\| `moonbitlang/async@0\.\d+\.\d+` \| no \|",
-                        "| `moonbitlang/async@0.22.5` | no |"),
-              sub_once(SHIPPED,
-                       r"\| `moonbitlang/async@0\.\d+\.\d+` \| no \|",
-                       "| `moonbitlang/async@0.22.5` | no |"))),
+                        r"\\| `moonbit-community/sqlite3@0\\.2\\.5` \\| no \\|",
+                        "| `moonbit-community/sqlite3@0.2.6` | no |"),
 
     ("the service sentence names a pin the example does not declare",
      lambda: (sub_once(README,
-                        r"The service is built directly on "
-                        r"`moonbitlang/async@0\.\d+\.\d+` --",
-                        "The service is built directly on "
-                        "`moonbitlang/async@0.22.5` --"),
+                        r"The service is built directly on ",
+                        r"`moonbitlang/core/async` --",
+                        "The service is built directly on ",
+                        "`moonbitlang/core/async@0.20.3` --"),
               sub_once(SHIPPED,
-                       r"The service is built directly on "
-                       r"`moonbitlang/async@0\.\d+\.\d+` --",
-                       "The service is built directly on "
-                       "`moonbitlang/async@0.22.5` --"))),
+                       r"The service is built directly on ",
+                       r"`moonbitlang/core/async` --",
+                       "The service is built directly on ",
+                       "`moonbitlang/core/async@0.20.3` --"))),
 ]
 
 prev = n0

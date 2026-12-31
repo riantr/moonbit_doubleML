@@ -9,6 +9,57 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.75] -- the four-tool QA pass cleared the _verify scripts' shell=True and MD5 findings, and the release path now packs the api_server distribution with LunaPack (latest)
+
+`moon.mod` moves 0.164.74 -> 0.164.75.  No estimator behaviour changed, and the
+test counts are UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc /
+wasm / js) -- no `.mbt` file changed at all this release.
+
+This release ran the four moonx QA tools and closed **5** findings, all of them
+in the `_verify/` Python harnesses the secret scanner flagged:
+
+### Fixed -- LunaShield's 6 findings in the _verify scripts, 5 closed
+
+- 5x `subprocess.run(..., shell=True)` (`_selfcheck.py` x1, `mut_v1440` /
+  `mut_v1450` / `mut_v1460` x3) became the list form with no shell spawned at
+  all -- the one `2>nul` redirection became an explicit `stderr=DEVNULL`.
+- `dupcheck.py`'s MD5 became SHA-256: the hash only deduplicates code blocks,
+  but the weak digest is the one a scanner flags and the strong one costs
+  nothing here.
+- The one finding left open is `_verify_dryrun_teeth_1650.py`'s `exec()` of an
+  AST-selected function of its own source -- adjudicated ACCEPTED: the guard
+  is the `isinstance` selection itself, the executed code is this file's own
+  `published_count`, and a dev harness has no untrusted input to execute.
+  LunaShield does not model that guard; the finding is the scanner's limit.
+
+### Evidence -- the other three tools found nothing to fix
+
+- `moonx riantr/moonbit_static_analysis@latest` (0.7.4) on the whole tree:
+  **actionable=0, defects=0**. The 2222 items are structural `MSA-001`
+  notices (try/if bodies outside the analyzer's parsed subset) and 13 fixture
+  files under `_verify/` it reads only up to their first parse error.
+- `moonx riantr/LunaFlow@latest` (0.1.55): a full-library run crashes the tool
+  itself (wasm unreachable at 2531 functions -- a tool limit, not a defect);
+  capped at 200 functions the library reports 86 findings, every one of them
+  `BUDGET-EXCEEDED` (21, coverage caps) or `TAINT-ALLOC` / `TAINT-INDEX`
+  unwitnessed on synthesized inputs (0 certain); `dead_code`, `unreachable`
+  and `infinite_loop` are all 0; `examples/api_server` reports 0 findings.
+- `moonx riantr/LunaSanitizer@latest` (0.1.15): taint scan **clean**; the
+  native-ASan run of the 1120 tests reports **0 AddressSanitizer reports and
+  0 leak reports** -- the 5 test failures are the intentional
+  `#EXPECT_FAILED` panic tests, which fail by design.
+
+### Changed -- the release path now packs the api_server distribution
+
+`publish.yml` gained a LunaPack step: `moonx riantr/LunaPack@latest` bundles
+the native api_server binary plus the example's files into one checksummed
+`.lunapack` archive (`lunapack verify` checks it end to end, measured OK on
+7 files), and the bundle is attached to the GitHub Release as an asset.
+The packer is deliberately NOT pinned -- a distribution packer is not part of
+the library's supply chain. KNOWN GAP, measured: the self-starting single
+file needs a native launcher and LunaPack's own GitHub releases carry no
+launcher assets yet (the fetch 404s), so this ships the payload archive.
+
 ## [0.164.74] -- the QA pass ran the analyser at the registry's latest (0.1.50) on the same package and it reports 3542 findings against the pinned 3530, with a tenth family and less coverage at the same step budget: the pin moved and the new record is adjudicated a false positive
 
 `moon.mod` moves 0.164.73 -> 0.164.74.  No estimator behaviour changed, and the

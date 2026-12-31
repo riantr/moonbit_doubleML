@@ -63,8 +63,8 @@ MUTANTS = [
 
 def run_tests():
     p = subprocess.run(
-        "moon test --target native --filter *didcs_*",
-        cwd=PKG, shell=True, capture_output=True, text=True,
+        ["moon", "test", "--target", "native", "--filter", "*didcs_*"],
+        cwd=PKG, capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=3600,
     )
     out = (p.stdout or "") + (p.stderr or "")

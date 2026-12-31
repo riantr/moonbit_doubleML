@@ -84,7 +84,10 @@ def main() -> int:
             if any(is_helper_call_start[j] for j in range(i, i + MIN_BLOCK)):
                 continue
             block = "\n".join(window)
-            h = hashlib.md5(block.encode()).hexdigest()
+            # LunaShield PY009 (v0.164.75): sha256, not md5 -- this hash
+            # only deduplicates code blocks, but the weak digest is the one
+            # a secret scanner flags, and the strong one costs nothing here.
+            h = hashlib.sha256(block.encode()).hexdigest()
             windows.append((p.name, linenos[i], h))
             index[h].append((p.name, linenos[i]))
 

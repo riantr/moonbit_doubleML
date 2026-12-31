@@ -79,10 +79,16 @@ def check_ci(name, conclusion, status):
     return check(name, conclusion == "success", str(conclusion))
 
 
-def sh(cmd, cwd=REPO, timeout=3600):
+def sh(cmd, cwd=REPO, timeout=3600, quiet=False):
+    # LunaShield PY005 (v0.164.75): every command this house runs is a fixed
+    # argv list, so it goes through the list form and no shell is spawned at
+    # all -- no glob expansion, no `2>nul` redirection, no injection surface.
+    # `quiet` replaces the old `2>nul` for the one call that needed stderr
+    # silenced.
     return subprocess.run(
-        cmd, cwd=cwd, shell=True, capture_output=True, text=True,
+        cmd, cwd=cwd, stdout=subprocess.PIPE, text=True,
         encoding="utf-8", errors="replace", timeout=timeout,
+        stderr=subprocess.DEVNULL if quiet else subprocess.PIPE,
     )
 
 
@@ -141,7 +147,7 @@ def remote_refs(url, tag):
     absence -- `git ls-remote` succeeds and simply prints nothing for a ref
     that does not exist.
     """
-    out = sh('git ls-remote "%s" refs/heads/master "refs/tags/%s"' % (url, tag))
+    out = sh(["git", "ls-remote", url, "refs/heads/master", "refs/tags/" + tag])
     if out.returncode != 0:
         lines = (out.stderr or out.stdout).strip().splitlines()
         return None, None, lines[-1] if lines else "exit %d" % out.returncode
@@ -190,15 +196,15 @@ print("=" * 78)
 
 # ---------------------------------------------------------------- A. repo state
 print("\nA. repository state")
-st = sh("git status --porcelain")
+st = sh(["git", "status", "--porcelain"])
 tracked_dirty = [l for l in st.stdout.splitlines()
                  if l.strip() and not l.startswith("??")]
 check("working tree clean (tracked files)", not tracked_dirty,
       "; ".join(tracked_dirty[:3]))
 
-head = sh("git rev-parse HEAD").stdout.strip()
-tag = sh("git describe --tags --exact-match HEAD 2>nul").stdout.strip() \
-    or sh("git describe --tags --exact-match").stdout.strip()
+head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+tag = sh(["git", "describe", "--tags", "--exact-match", "HEAD"], quiet=True).stdout.strip() \
+    or sh(["git", "describe", "--tags", "--exact-match"]).stdout.strip()
 moon_ver = re.search(r'^version\s*=\s*"([^"]+)"',
                      read(os.path.join(PKG, "moon.mod")), re.M).group(1)
 check("HEAD is exactly on a tag", bool(tag), "tag=" + tag)
@@ -361,13 +367,13 @@ else:
           if _flagged else "version %s; exit %d over %s"
           % (_typos_ver, _rc, _typos_scope))
 
-r = sh("moon fmt --check", cwd=PKG)
+r = sh(["moon", "fmt", "--check"], cwd=PKG)
 check("moon fmt --check", r.returncode == 0, r.stdout.strip()[-160:])
 
 targets = ["native", "wasm", "wasm-gc", "js"]
 counts = {}
 for t in targets:
-    r = sh("moon check --deny-warn --target " + t, cwd=PKG)
+    r = sh(["moon", "check", "--deny-warn", "--target", t], cwd=PKG)
     # v0.144.0: the return code was missing here too, the same defect as the
     # remote-ref block above. `ok` was inferred from the ABSENCE of the string
     # "Failed with", so any moon check that died before reaching its own error
@@ -383,7 +389,7 @@ if QUICK:
 else:
     print("\nD. tests (this also re-derives the README test counts)")
     for t in targets:
-        r = sh("moon test --target " + t, cwd=PKG)
+        r = sh(["moon", "test", "--target", t], cwd=PKG)
         mm = re.search(r"Total tests: (\d+), passed: (\d+), failed: (\d+)\.", r.stdout)
         if mm:
             counts[t] = (int(mm.group(1)), int(mm.group(3)))

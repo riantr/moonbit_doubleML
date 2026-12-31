@@ -61,8 +61,8 @@ MUTANTS = [("M1 nu2 -> mean(v^4)", M1), ("M2 sigma2 -> mean((y-l)^2)", M2)]
 
 def run_tests():
     p = subprocess.run(
-        "moon test --target native --filter *plr_sensitivity*",
-        cwd=PKG, shell=True, capture_output=True, text=True,
+        ["moon", "test", "--target", "native", "--filter", "*plr_sensitivity*"],
+        cwd=PKG, capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=1800,
     )
     out = (p.stdout or "") + (p.stderr or "")

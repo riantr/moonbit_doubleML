@@ -244,8 +244,8 @@ MECHANISMS = [
     # -- 3. the README's quoted message drifts from the check's -----------------
     ("the README's quoted `dependencies` message drifts",
      lambda: patch_readmes(
-         "(`2 declared; non-conforming:",
-         "(`3 declared; non-conforming:")),
+         "(`1 declared; non-conforming:",
+         "(`2 declared; non-conforming:")),
 
     # -- 4. the `dependencies` check stops reporting the dead dependencies ------
     ("the `dependencies` check stops reporting the dead dependencies",

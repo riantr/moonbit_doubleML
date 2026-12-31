@@ -241,6 +241,32 @@ jobs:
       - name: Self-test the QA harness
         run: python3 .github/scripts/qa_loop/selftest.py
 
+      # v0.164.75: the DISTRIBUTION bundle. The api_server example is this
+      # repository's runnable HTTP service, and LunaPack -- the registry's own
+      # application packer, resolved at run time via `moonx ...@latest` --
+      # bundles the native binary plus the example's own files into one
+      # checksummed .lunapack archive that `lunapack verify` can check
+      # end to end. A distribution packer is not part of the library's
+      # supply chain, so it is deliberately NOT pinned: pinning it would
+      # only make the bundle rot.
+      #
+      # KNOWN GAP, measured: the single-file self-extracting form needs a
+      # native launcher, and LunaPack's own GitHub releases carry no
+      # launcher assets yet (the fetch 404s), so this step produces the
+      # payload archive, not the self-starting exe. The bundle is attached
+      # to the GitHub Release below; unpacking it needs a LunaPack binary
+      # from a build that ships one.
+      - name: Pack the api_server distribution with LunaPack (latest)
+        run: |
+          moon build --target native examples/api_server
+          exe="$(find _build/native -type f -name api_server | head -1)"
+          moonx riantr/LunaPack@latest \
+            --input-exe "$exe" \
+            --output-exe "moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack" \
+            --Files examples/api_server
+          moonx riantr/LunaPack@latest verify \
+            "moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack"
+
       - name: Publish to Mooncakes
         run: |
           # moon publish exits 255 for "secret missing", "secret has the
@@ -282,5 +308,15 @@ jobs:
           gh release create "${{ steps.release.outputs.tag }}" \
             --title "moonbit_doubleML ${{ steps.release.outputs.version }}" \
             --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}      # The LunaPack bundle this release produced is attached as a release
+      # asset, so a reader who wants the runnable service gets one file
+      # instead of a checkout. --clobber keeps a re-run of the same tag from
+      # failing on the asset already being there.
+      - name: Attach the LunaPack bundle to the GitHub Release
+        run: |
+          gh release upload "${{ steps.release.outputs.tag }}" \
+            "moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack" \
+            --clobber
         env:
           GH_TOKEN: ${{ github.token }}

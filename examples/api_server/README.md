@@ -65,7 +65,7 @@ estimator list:
 
 ```json
 {
-  "library": "riantr/moonbit_doubleML@0.164.74",
+  "library": "riantr/moonbit_doubleML@0.164.75",
   "service": "example/api_server@0.1.0",
   "estimators": ["plr", "irm"]
 }
