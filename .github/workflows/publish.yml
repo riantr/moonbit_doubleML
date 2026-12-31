@@ -259,13 +259,25 @@ jobs:
       - name: Pack the api_server distribution with LunaPack (latest)
         run: |
           moon build --target native examples/api_server
-          exe="$(find _build/native -type f -name api_server | head -1)"
+          # -xtype, not -type: on the CI runner the native artifact can be a
+          # SYMLINK into the shared build cache, and `find -type f` skips it --
+          # v0.164.76's bundle was the example's 6 files with NO binary in
+          # them, and every check up to the size guard below still passed.
+          exe="$(find _build -xtype f -name api_server | head -1)"
+          [ -n "$exe" ] \
+            || { echo 'no native api_server binary found under _build'; exit 1; }
           moonx riantr/LunaPack@latest \
             --input-exe "$exe" \
             --output-exe "moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack" \
             --Files examples/api_server
-          moonx riantr/LunaPack@latest verify \
-            "moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack"
+          bundle="moonbit_doubleML-${{ steps.release.outputs.version }}-api_server.lunapack"
+          moonx riantr/LunaPack@latest verify "$bundle"
+          # the payload alone is ~1.7 MB (the native binary plus the
+          # example's files); a bundle an order of magnitude smaller is a
+          # bundle LunaPack built WITHOUT the exe, which is not a distribution.
+          size="$(stat -c%s "$bundle")"
+          [ "$size" -gt 1000000 ] \
+            || { echo "bundle is only $size bytes -- the exe is not in it"; exit 1; }
 
       - name: Publish to Mooncakes
         run: |

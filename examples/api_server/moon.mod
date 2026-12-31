@@ -3,7 +3,7 @@ name = "example/api_server"
 version = "0.1.0"
 
 import {
-  "riantr/moonbit_doubleML@0.164.76",
+  "riantr/moonbit_doubleML@0.164.77",
 }
 
 readme = "../../README.mbt.md"

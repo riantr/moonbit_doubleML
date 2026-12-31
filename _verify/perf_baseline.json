@@ -1,0 +1,4 @@
+{
+  "examples/cvar_median_s": 0.13690429998678155,
+  "_note": "wall-clock incl. `moon run` compile check; noisy, drift only"
+}

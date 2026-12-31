@@ -9,6 +9,31 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.77] -- patch: the LunaPack bundle now actually contains the native binary (CI's find missed a symlinked artifact), and a size guard proves it
+
+`moon.mod` moves 0.164.76 -> 0.164.77. No `.mbt` file changed; test counts are
+UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc / wasm / js).
+
+v0.164.76's publish run was green end to end, but its LunaPack bundle was
+13,224 bytes -- the example's six files and NO binary. The cause: CI's
+`find _build/native -type f -name api_server` matched nothing, because on
+the runner the native artifact is a SYMLINK into the shared build cache,
+and `-type f` skips symlinks. `--input-exe` then received an empty string,
+LunaPack packed the `--Files` directory alone, and its own verify passed --
+the archive was internally consistent, it just was not the distribution.
+Nothing in the pipeline looked at the size.
+
+Two fixes in `.github/workflows/publish.yml`:
+
+- the exe is found with `find _build -xtype f -name api_server` (which
+  follows symlinks) and the step now FAILS when no binary is found at all;
+- after `verify`, the bundle's byte size is asserted to exceed 1,000,000 --
+  the payload alone is ~1.7 MB, so a smaller bundle is a bundle built
+  without the exe, which is not a distribution.
+
+The 13 KB asset on the v0.164.76 GitHub Release is removed; this release's
+CI run re-creates the release asset from the corrected step.
+
 ## [0.164.76] -- patch: the async pin the 0.164.75 bump pruned is back, and the generator-sync check is green again
 
 `moon.mod` moves 0.164.75 -> 0.164.76. No `.mbt` file changed; test counts are
