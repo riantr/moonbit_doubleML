@@ -230,4 +230,16 @@ test "panic_lplr_bad_score" {
   let data = build_lzz2020_dgp(60, 0.5, 1)
   let _ = DoubleMLLPLR::new(data, score="nope")
 }
-///|`n/// v0.164.80+: `confint(level = 0.99)` is WIDER than the default 95% and`n/// centred on the same estimate -- the level is a parameter now, and a`n/// 90% / 99% interval can be requested.`ntest "lplr_confint_level_wider" {`n  let data = build_lzz2020_dgp(500, 0.5, 3141)`n  let fitted = DoubleMLLPLR::new(data, n_folds=2, n_folds_inner=2).fit()`n  let (lo95, hi95) = fitted.confint()`n  let (lo99, hi99) = fitted.confint(level=0.99)`n  inspect((hi99 - lo99) > (hi95 - lo95), content="true")`n  inspect(lo99 < lo95 && hi99 > hi95, content="true")`n}`n
+
+///|
+/// v0.164.80+: `confint(level = 0.99)` is WIDER than the default 95% and
+/// centred on the same estimate -- the level is a parameter now, and a
+/// 90% / 99% interval can be requested.
+test "lplr_confint_level_wider" {
+  let data = build_lzz2020_dgp(500, 0.5, 3141)
+  let fitted = DoubleMLLPLR::new(data, n_folds=2, n_folds_inner=2).fit()
+  let (lo95, hi95) = fitted.confint()
+  let (lo99, hi99) = fitted.confint(level=0.99)
+  inspect(hi99 - lo99 > hi95 - lo95, content="true")
+  inspect(lo99 < lo95 && hi99 > hi95, content="true")
+}
