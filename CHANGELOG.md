@@ -9,6 +9,21 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.79] -- patch: the LunaPack step names the exe exactly (api_server.exe); the glob also matched api_server.mi, an intermediate, and packed that instead
+
+`moon.mod` moves 0.164.78 -> 0.164.79. No `.mbt` file changed; test counts are
+UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc / wasm / js).
+
+v0.164.78's size guard fired again -- bundle 19,452 bytes, no binary. This time
+the find DID match an `api_server*` file, but `head -1` picked
+`api_server.mi`, an intermediate build artifact that sorts before the exe in
+find's traversal order. LunaPack packed it happily (it is a file, it verifies),
+and the bundle was again not the distribution.
+
+The exe is now named exactly (`-name 'api_server.exe'`) with a bare-name
+fallback, and the size guard stays: a bundle under 1,000,000 bytes fails the
+step, which is what caught both this and v0.164.76's 13 KB asset.
+
 ## [0.164.78] -- patch: the LunaPack exe find matches the artifact's real name (api_server.exe on every platform), and the size guard from 0.164.77 proves the bundle carries it
 
 `moon.mod` moves 0.164.77 -> 0.164.78. No `.mbt` file changed; test counts are

@@ -266,7 +266,12 @@ jobs:
           # the artifact is named api_server.EXE on every platform -- moon build
           # emits the extension on Linux runners too (v0.164.77's find for a
           # bare `api_server` matched nothing for exactly that reason).
-          exe="$(find _build -xtype f -name 'api_server*' | head -1)"
+          # the artifact is api_server.exe on every platform, but a bare
+          # glob also matches api_server.mi (an intermediate) which find
+          # can reach first -- v0.164.78 packed the .mi and still shipped
+          # no binary.  Name the exe exactly, with a bare-name fallback.
+          exe="$(find _build -xtype f -name 'api_server.exe' | head -1)"
+          [ -n "$exe" ] || exe="$(find _build -xtype f -name api_server | head -1)"
           [ -n "$exe" ] \
             || { echo 'no native api_server binary found under _build'; exit 1; }
           moonx riantr/LunaPack@latest \

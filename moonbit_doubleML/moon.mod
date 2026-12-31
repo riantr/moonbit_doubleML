@@ -15,7 +15,7 @@ import {
 
 name = "riantr/moonbit_doubleML"
 
-version = "0.164.78"
+version = "0.164.79"
 
 readme = "README.mbt.md"
 
