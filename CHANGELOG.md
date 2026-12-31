@@ -9,6 +9,23 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.78] -- patch: the LunaPack exe find matches the artifact's real name (api_server.exe on every platform), and the size guard from 0.164.77 proves the bundle carries it
+
+`moon.mod` moves 0.164.77 -> 0.164.78. No `.mbt` file changed; test counts are
+UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc / wasm / js).
+
+v0.164.77's publish run failed at the LunaPack step -- loudly, which is the
+size guard and the exe-existence check working as designed: `find _build -xtype
+f -name api_server` matched nothing. The 0.164.77 CHANGELOG entry guessed a
+symlinked artifact; the build's own artifact line shows the real cause --
+moon build names the native binary `api_server.exe` on EVERY platform, Linux
+runners included, so a find for a bare `api_server` can never match it.
+v0.164.76's 13 KB bundle was the same bug with no guard behind it.
+
+The find is now `-name 'api_server*'`. Everything else in the pipeline is
+unchanged and green: generator-sync 13/13, readme sync byte-identical,
+README snippets 10/10, dry-run teeth 15/15 on this tree.
+
 ## [0.164.77] -- patch: the LunaPack bundle now actually contains the native binary (CI's find missed a symlinked artifact), and a size guard proves it
 
 `moon.mod` moves 0.164.76 -> 0.164.77. No `.mbt` file changed; test counts are

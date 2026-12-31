@@ -3,7 +3,7 @@ name = "riantr/moonbit_doubleML-doc"
 version = "0.1.0"
 
 import {
-  "riantr/moonbit_doubleML@0.164.77",
+  "riantr/moonbit_doubleML@0.164.78",
 }
 
 readme = "README.mbt.md"
