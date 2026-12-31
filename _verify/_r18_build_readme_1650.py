@@ -6955,7 +6955,11 @@ NEW_44_CONSUMER = ("  consumer_demo/         <- library-user pattern "
 OLD_44_ASYNC_PILLAR = ("The service is built directly on `moonbitlang/async@0.20.3` --\n"
                        "no third-party HTTP framework is pulled in.")
 NEW_44_ASYNC_PILLAR = ("The service is built directly on `moonbitlang/async@%s` --\n"
-                       "no third-party HTTP framework is pulled in." % ASYNC)
+                       "no third-party HTTP framework is pulled in. Every release also packs\n"
+                       "the native binary plus the example's files into a checksummed LunaPack\n"
+                       "bundle (`moonbit_doubleML@<version>-api_server.lunapack`) and attaches it\n"
+                       "to the GitHub Release, so the runnable service is one download instead\n"
+                       "of a checkout." % ASYNC)
 
 OLD_44_ASYNC_ROW = ("| `moonbitlang/async@0.22.5` | no | referenced by nothing: "
                     "`examples/api_server/` uses the same package, but at its own "

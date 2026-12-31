@@ -200,18 +200,18 @@ MECHANISMS = [
     # a pattern: the version moves with every release.
     ("the Installation requirement names a pin the tree does not declare",
      lambda: both_readmes(
-         r"\(`moonbitlang/core@0\.1\.20261223\+59b6157b9`\)",
-         "stdlib core (`moonbitlang/core@0.1.20261224+59b6157b9`)")),
+         r"package declares `moonbitlang/async@0.22.11`",
+         "package declares `moonbitlang/async@0.20.3`")),
 
     ("the Installation requirement names a toolchain the Status table does not",
      lambda: both_readmes(
-         r"Requires a toolchain whose stdlib core carries",
-         "**Requires `moon 0.1.20991231` or newer.**")),
+         r"Toolchain \| `moon 0.1.20261126`",
+         "Toolchain | `moon 0.1.20991231`")),
 
     ("the floor is NEWER than the toolchain the release was verified on",
      lambda: both_readmes(
-         r"Measured working on `moon 0.1.20261218`",
-         "Measured working on `moon 0.1.20991231`")),
+         r"Requires `moon 0.1.20261126` or newer",
+         "Requires `moon 0.1.20991232` or newer")),
 
     ("the 'Not covered' section stops saying what the dead pin costs",
      lambda: both_readmes(

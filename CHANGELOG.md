@@ -9,6 +9,31 @@ with `Added` / `Changed` / `Fixed` / `Removed` per version. The state
 under each TODO is reset on every release -- the most recent verified
 release is the canonical version.
 
+## [0.164.76] -- patch: the async pin the 0.164.75 bump pruned is back, and the generator-sync check is green again
+
+`moon.mod` moves 0.164.75 -> 0.164.76. No `.mbt` file changed; test counts are
+UNCHANGED at **1120 / 1126 / 1120 / 1120** (native / wasm-gc / wasm / js).
+
+The 0.164.75 release's version bump script pruned `"moonbitlang/async@0.22.11"`
+from `moonbit_doubleML/moon.mod` as a dead dependency -- nothing in the
+library imports `moonbitlang/async` directly any more (the service builds on
+`moonbitlang/core/async`, which the stdlib core carries), so the pruning was
+mechanically correct but OUT OF SCOPE for a QA-driven release. It broke two
+things the 0.164.74 release had green:
+
+- the README builder (`_r18_build_readme_1650.py`) hard-requires the async
+  pin as a precondition and exits 1 without it, so the generator-sync check
+  failed its "the builder runs in the scratch tree" step;
+- that made the check's CONTROL (a mutated builder must produce a different
+  file) fail too, since both runs crashed identically.
+
+0.164.75 itself never reached the publish steps -- the CI run failed before
+Publish to Mooncakes, so nothing was published under that version and no
+GitHub Release was created for it. This release restores the pin verbatim,
+re-runs the builder (the README regeneration is byte-identical between the
+two copies again) and re-verifies: `_verify_generator_sync_1680.py` is green
+13/13, and the four-tool QA findings from 0.164.75 carry over unchanged.
+
 ## [0.164.75] -- the four-tool QA pass cleared the _verify scripts' shell=True and MD5 findings, and the release path now packs the api_server distribution with LunaPack (latest)
 
 `moon.mod` moves 0.164.74 -> 0.164.75.  No estimator behaviour changed, and the

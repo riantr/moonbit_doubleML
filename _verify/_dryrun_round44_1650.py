@@ -305,11 +305,11 @@ MECHANISMS = [
 
     ("the service sentence quotes a pin the example does not declare",
      lambda: (sub_once(README,
-                        r"The service is built directly on `moonbitlang/core/async` --",
-                        "The service is built directly on `moonbitlang/core/async@0.20.3` --"),
+                        r"The service is built directly on `moonbitlang/async@0.22.11` --",
+                        "The service is built directly on `moonbitlang/async@0.20.3` --"),
               sub_once(SHIPPED,
-                       r"The service is built directly on `moonbitlang/core/async` --",
-                       "The service is built directly on `moonbitlang/core/async@0.20.3` --"))),
+                       r"The service is built directly on `moonbitlang/async@0.22.11` --",
+                       "The service is built directly on `moonbitlang/async@0.20.3` --"))),
 
     # The anchor is a SHAPE, not a count: the suite's size moves with every
     # release, and an anchor that names the count is an anchor that dies
