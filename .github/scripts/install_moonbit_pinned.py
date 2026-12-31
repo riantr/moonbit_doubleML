@@ -44,9 +44,11 @@ Measured on 2026-12-31:
     binaries/1.0.0-rc3%2B59b6157b9/moonbit-linux-x86_64.tar.gz  200  104375418
     cores/core-1.0.0-rc3%2B59b6157b9.tar.gz                     200    3469808
 
-The Linux archive itself was not opened on the developer machine (Windows);
-`--assert` checks the installed toolchain from `moon version --all` in CI,
-which is where the pin is enforced.
+The Linux archive was opened and measured on 2026-12-31: `bin/moon` and
+`bin/moonrun` carry `0.1.20261218`, `6ec65ea` and `2026-12-18`; `bin/moonc`
+carries `v1.0.0-rc3` and `59b6157b9` (2026-12-22); the core's own `moon.mod`
+carries `1.0.0-rc3+59b6157b9`.  `--assert` re-checks the installed toolchain
+from `moon version --all` in CI, which is where the pin is enforced.
 
 THE PIN LIVES HERE, IN ONE PLACE
 ================================
