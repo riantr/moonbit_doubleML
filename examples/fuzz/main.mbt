@@ -483,7 +483,10 @@ fn fuzz_lplr(rng : @random.Rand, trials : Int32) -> Unit {
     // numerical artefacts, so skip.
     if se > 1.0e-3 {
       let (lo, hi) = model.confint()
-      let z = 1.959963984540054
+      // v0.164.80+: confint derives its z from the level via
+      // `norm_ppf`, so the reference is that function, not the
+      // 16-digit constant it used to be.
+      let z = @moonbit_doubleML.norm_ppf(0.975)
       let half = (hi - lo) / 2.0
       // v0.163.0: the bound is DERIVED from the operands, not written
       // down. This was `|half - z*se| < 1e-9`, which is a claim about a
